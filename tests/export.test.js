@@ -51,10 +51,11 @@ test('export docx is a valid OOXML package with headings, lists and escaped text
 test('export pdf (needs Edge/Chrome) and print page', async (tc) => {
   const t = await startTestServer();
   try {
+    const browser = findBrowser(); // look up first: a slow lookup between two requests lets the server's keep-alive socket expire (ECONNRESET)
     const { W, sid } = await seed(t);
     const pr = await fetch(`${t.origin}${W}/stories/${sid}/print`, { headers: { Cookie: `mythos_token=${t.token}` } });
     const html = await pr.text(); assert.equal(pr.status, 200); assert.match(html, /Print \/ Save as PDF/); assert.doesNotMatch(html, /<script>alert/);
-    if (!findBrowser()) return tc.skip('no browser available');
+    if (!browser) return tc.skip('no browser available');
     const r = await raw(t, `${W}/stories/${sid}/export`, { format: 'pdf' });
     assert.equal(r.status, 200); const buf = Buffer.from(await r.arrayBuffer()); assert.equal(buf.subarray(0, 5).toString(), '%PDF-');
   } finally { await t.close(); }

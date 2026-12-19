@@ -4,18 +4,31 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 
 /** Finds Edge / Chrome / Chromium for headless PDF printing. MYTHOS_BROWSER overrides. */
+let cached;
 export function findBrowser() {
-  const c = [];
-  if (process.env.MYTHOS_BROWSER) c.push(process.env.MYTHOS_BROWSER);
+  if (cached !== undefined && cached && fs.existsSync(cached)) return cached;
+  const exists = (list) => list.find((p) => p && fs.existsSync(p)) || null;
+  const known = [];
+  if (process.env.MYTHOS_BROWSER) known.push(process.env.MYTHOS_BROWSER);
   const pf = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
-  for (const b of pf) c.push(path.join(b, 'Microsoft/Edge/Application/msedge.exe'), path.join(b, 'Google/Chrome/Application/chrome.exe'));
-  c.push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium');
-  for (const n of ['microsoft-edge', 'microsoft-edge-stable', 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
-    const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [n], { encoding: 'utf8' });
-    if (r.status === 0) c.push(r.stdout.split(/\r?\n/)[0].trim());
+  for (const b of pf) known.push(path.join(b, 'Microsoft/Edge/Application/msedge.exe'), path.join(b, 'Google/Chrome/Application/chrome.exe'));
+  known.push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium');
+  let hit = exists(known);
+  if (!hit) { // slower lookups (each spawns a process, which is very slow on Windows) only when the usual places failed
+    const viaPath = [];
+    for (const n of ['microsoft-edge', 'microsoft-edge-stable', 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
+      const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [n], { encoding: 'utf8' });
+      if (r.status === 0) viaPath.push(r.stdout.split(/\r?\n/)[0].trim());
+    }
+    hit = exists(viaPath);
   }
-  try { const cache = path.join(os.homedir(), '.cache/ms-playwright'); for (const d of fs.readdirSync(cache).filter((x) => x.startsWith('chromium-')).sort().reverse()) c.push(path.join(cache, d, 'chrome-linux/chrome'), path.join(cache, d, 'chrome-linux64/chrome')); } catch { /* none */ }
-  return c.find((p) => p && fs.existsSync(p)) || null;
+  if (!hit) {
+    const cache = [];
+    try { const dir = path.join(os.homedir(), '.cache/ms-playwright'); for (const d of fs.readdirSync(dir).filter((x) => x.startsWith('chromium-')).sort().reverse()) cache.push(path.join(dir, d, 'chrome-linux/chrome'), path.join(dir, d, 'chrome-linux64/chrome')); } catch { /* none */ }
+    hit = exists(cache);
+  }
+  cached = hit;
+  return hit;
 }
 
 export function htmlToPdf(html, outFile, { timeoutMs = 60000 } = {}) {

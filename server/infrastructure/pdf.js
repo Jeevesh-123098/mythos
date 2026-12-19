@@ -26,11 +26,16 @@ export function htmlToPdf(html, outFile, { timeoutMs = 60000 } = {}) {
   const args = ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${path.join(dir, 'profile')}`, `--print-to-pdf=${outFile}`, '--allow-file-access-from-files'];
   if (process.platform === 'linux') args.push('--no-sandbox');
   args.push(`file://${page.replace(/\\/g, '/').replace(/^([A-Za-z]):/, '/$1:')}`);
+  const cleanup = () => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* Windows may still hold the profile briefly; the OS temp cleaner gets it */ } };
+  const ready = () => fs.existsSync(outFile) && fs.statSync(outFile).size > 100;
   return new Promise((resolve, reject) => {
-    const p = spawn(browser, args, { stdio: 'ignore' });
-    const done = (err) => { clearTimeout(timer); fs.rmSync(dir, { recursive: true, force: true }); err ? reject(err) : resolve(); };
-    const timer = setTimeout(() => { p.kill('SIGKILL'); done(new Error('The PDF took too long to create.')); }, timeoutMs);
+    let finished = false;
+    const p = spawn(browser, args, { stdio: 'ignore', windowsHide: true });
+    const done = (err) => { if (finished) return; finished = true; clearTimeout(timer); clearInterval(poll); setTimeout(cleanup, 500); err ? reject(err) : resolve(); };
+    const timer = setTimeout(() => { try { p.kill('SIGKILL'); } catch { /* already gone */ } done(new Error('The PDF took too long to create.')); }, timeoutMs);
+    // Edge/Chrome on Windows can hand off to another process and exit early, so wait for the file itself.
+    const poll = setInterval(() => { if (ready()) setTimeout(() => done(), 300); }, 250);
     p.on('error', (e) => done(e));
-    p.on('exit', () => { fs.existsSync(outFile) && fs.statSync(outFile).size > 100 ? done() : done(new Error('The browser could not create the PDF.')); });
+    p.on('exit', () => setTimeout(() => (ready() ? done() : done(new Error('The browser could not create the PDF.'))), 1500));
   });
 }

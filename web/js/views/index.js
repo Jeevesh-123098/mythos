@@ -1,0 +1,24 @@
+/** Importing a view file registers it (see registry.js). */
+import './dashboard.js';
+import './entries.js';
+import './editor.js';
+import './search.js';
+import './organize.js';
+import './templates.js';
+import './graph.js';
+import './family.js';
+import './dynasties.js';
+import './succession.js';
+import './calendars.js';
+import './chronicles.js';
+import './maps.js';
+import './assets.js';
+import './settings.js';
+import './backup.js';
+import './stories.js';
+import './names.js';
+import './aiSettings.js';
+import './aiDock.js';
+import './parts/species.js';
+import './exportUi.js';
+import './aichat.js';

@@ -1,0 +1,23 @@
+# dependencies / build
+node_modules/
+# your worlds and app data must never be committed
+Mythos Data/
+MythosData/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.mythos
+Backups/
+# logs and temp
+*.log
+tmp/
+.tmp/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# secrets
+.env
+.env.*

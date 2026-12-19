@@ -1,0 +1,45 @@
+# Mythos
+
+**A private, offline archive for fantasy worldbuilding.** Characters, places, kingdoms, species, family trees, dynasties, calendars, timelines, maps and the stories you write with them live in one folder on your own computer. No account, no cloud, no telemetry.
+
+![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-%3E%3D22.13-green) ![deps](https://img.shields.io/badge/dependencies-0-brightgreen)
+
+## Features
+- **Entries** with templates, custom fields, tags, `[[links]]`, backlinks, favourites, archive and **version history**
+- **Categories with subcategories, based on entry type** — Geography → Nation, Kingdom, Town, Village, Building…; a character can't be filed under Geography. Fully editable
+- **Relationships and graph**, **family trees**, **dynasties and succession**, **species with subspecies** (hybrid characters supported)
+- **Calendars, events and timelines**, **maps** with pins
+- **Stories** — stories, novels and scripts written in the same editor, linked to your entries; export to **Markdown, Word (.docx) and PDF**
+- **AI writing assistant and AI Chat** (optional) — any OpenAI-compatible API, editable system prompt and personality, you control exactly what context is sent
+- Name generator, full-text search, backup/restore, **static website export** of your world
+- Runs entirely locally: bound to `127.0.0.1`, per-launch token, **zero npm dependencies**
+
+## Quick start
+Requires [Node.js](https://nodejs.org) **22.13 or newer**.
+
+```
+git clone https://github.com/YOUR-USERNAME/mythos.git
+cd mythos
+npm start            # or double-click start.bat (Windows) / run ./start.sh (macOS, Linux)
+```
+Mythos opens in its own window at `http://127.0.0.1:4747`. Worlds are stored in `~/Documents/Mythos` (set `MYTHOS_DATA` to change it). Full walkthrough: [docs/Setup_Guide.md](docs/Setup_Guide.md).
+
+| Variable | Meaning |
+|---|---|
+| `MYTHOS_DATA` | where worlds are stored |
+| `MYTHOS_PORT` | port (default 4747) |
+| `MYTHOS_NO_OPEN=1` | don't open a window automatically |
+
+## Development
+```
+npm test             # integration tests, ~10 s, no install step
+```
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout and conventions, [CHANGELOG.md](CHANGELOG.md) for history and [SECURITY.md](SECURITY.md) for the security model.
+
+Each world is a folder containing a SQLite database (`world.db`), so your data is yours: back it up like any folder. Schema upgrades are automatic and take a backup first.
+
+## Privacy
+Nothing leaves your computer unless you set up the AI features, and then only to the endpoint you configure. Your AI key is stored unencrypted in the local settings database.
+
+## License
+[MIT](LICENSE)

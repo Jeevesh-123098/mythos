@@ -1,0 +1,17 @@
+{
+  "name": "mythos",
+  "version": "1.1.0",
+  "description": "Mythos - a private, local-first fantasy worldbuilding archive (zero dependencies, Node.js + SQLite)",
+  "keywords": ["worldbuilding", "fantasy", "writing", "local-first", "sqlite", "lore", "novel"],
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "repository": { "type": "git", "url": "git+https://github.com/YOUR-USERNAME/mythos.git" },
+  "bugs": { "url": "https://github.com/YOUR-USERNAME/mythos/issues" },
+  "homepage": "https://github.com/YOUR-USERNAME/mythos#readme",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js"
+  }
+}

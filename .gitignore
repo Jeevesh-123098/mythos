@@ -21,4 +21,4 @@ Thumbs.db
 # secrets
 .env
 .env.*
-docs/*
+docs/

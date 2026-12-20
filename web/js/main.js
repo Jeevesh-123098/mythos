@@ -255,13 +255,48 @@ function syncInspectorVisibility() {
   const t = S.tabs.find((x) => x.id === S.activeId);
   body.classList.toggle('inspector-empty', !t || !t.inspEl.childElementCount);
 }
-function toggleFocusMode(on) {
-  const body = document.body; const next = on ?? !body.classList.contains('focus-mode');
-  body.classList.toggle('focus-mode', next);
+/** The visible writing surface of the active tab (entry or story editor), or null when the tab has none. */
+function activeEditorSurface() {
+  const view = document.querySelector('#app .view:not(.hidden), #app .views > :not(.hidden)') || document;
+  const cands = [...view.querySelectorAll('.editor-body [contenteditable="true"], .editor-body textarea')];
+  return cands.find((n) => n.offsetParent !== null) || null;
+}
+function focusEditor() {
+  const el = activeEditorSurface(); if (!el) return false;
+  el.focus({ preventScroll: true });
+  try { const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch { /* textarea */ }
+  el.scrollIntoView?.({ block: 'center' });
+  return true;
+}
+function setFocusMode(next) {
+  document.body.classList.toggle('focus-mode', next);
   let ex = document.getElementById('focus-exit');
   if (!ex) { ex = h('button', { id: 'focus-exit', class: 'btn', title: 'Leave focus mode (Esc)', onclick: () => toggleFocusMode(false) }, '⛶ Exit focus'); document.body.append(ex); }
   ex.classList.toggle('hidden', !next);
   try { sessionStorage.setItem('mythos:focus', next ? '1' : ''); } catch { /* ignore */ }
+}
+/**
+ * Focus mode hides every menu and puts the cursor in the open entry/story editor. With nothing to write in
+ * (a list, the dashboard…), it first asks what to write: continue a recent entry or story, or start a new one.
+ */
+function toggleFocusMode(on) {
+  const next = on ?? !document.body.classList.contains('focus-mode');
+  if (!next) { setFocusMode(false); return; }
+  if (!S.world) return;
+  if (activeEditorSurface()) { setFocusMode(true); setTimeout(focusEditor, 60); return; }
+  focusPicker();
+}
+async function focusPicker() {
+  const go = (open) => { m.close(); open(); setFocusMode(true); let n = 0; const t = setInterval(() => { if (focusEditor() || ++n > 20) clearInterval(t); }, 100); };
+  let recent = [], stories = [];
+  try { [recent, stories] = await Promise.all([S.wapi.get('/entries/recent?limit=6').then((r) => r.items), S.wapi.get('/stories').then((r) => r.items.slice(0, 6))]); } catch { /* offer the new-… buttons only */ }
+  const row = (icon, title, sub, onclick) => h('button', { class: 'nav-item', onclick }, h('span', {}, icon), h('span', { class: 'grow' }, title), h('span', { class: 'count' }, sub));
+  const m = modal({ title: 'Focus mode — what would you like to write?', content: h('div', { class: 'stack' },
+    h('p', { class: 'muted', style: { margin: 0 } }, 'Focus mode hides everything except the text you are writing. Pick something to continue, or start something new.'),
+    stories.length ? h('div', {}, h('div', { class: 'nav-sep' }, 'Stories'), ...stories.map((st) => row('📖', st.title, `${st.words ?? ''}${st.words != null ? ' words' : ''}`, () => go(() => openTab('story', { id: st.id }, { title: st.title }))))) : null,
+    recent.length ? h('div', {}, h('div', { class: 'nav-sep' }, 'Recent entries'), ...recent.map((e) => row(e.icon || '📜', e.title, e.typeLabel || '', () => go(() => app.openEntry(e.id))))) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { m.close(); app.newEntry({ onCreated: (id) => go2(() => app.openEntry(id)) }); } }, '＋ New entry'), h('button', { class: 'btn', onclick: () => { m.close(); openTab('stories', {}, { title: 'Stories' }); toast('Open or create a story, then press the focus button again.'); } }, '📖 Go to Stories'))) });
+  const go2 = (open) => { open(); setFocusMode(true); let n = 0; const t = setInterval(() => { if (focusEditor() || ++n > 20) clearInterval(t); }, 100); };
 }
 
 function toggleInspector() {
@@ -366,6 +401,7 @@ async function leaveWorld() {
   for (const t of [...S.tabs]) { if (!(await closeTab(t.id))) return; }
   // Late timers from closed views must not crash: calls on a left world quietly abort.
   const gone = () => Promise.reject(Object.assign(new Error('World closed'), { name: 'AbortError' }));
+  setFocusMode(false);
   S.world = null; S.wapi = { base: '', id: null, get: gone, post: gone, put: gone, patch: gone, del: gone, qs: api.qs, assetUrl: () => '', upload: gone }; S.shell = null; S.tabs = [];
   history.replaceState(null, '', location.pathname);
   showWelcome();

@@ -8,14 +8,13 @@
 - **Entries** with templates, custom fields, tags, `[[links]]`, backlinks, favourites, archive and **version history**
 - **Categories with subcategories, based on entry type** — Geography → Nation, Kingdom, Town, Village, Building…; a character can't be filed under Geography. Fully editable
 - **Relationships and graph**, **family trees**, **dynasties and succession**, **species with subspecies** (hybrid characters supported)
-- **Calendars, events and timelines**
-- **Maps** with pins - Upload a map image and add as many pins as you want
+- **Calendars, events and timelines**, **maps** with pins
 - **Stories** — stories, novels and scripts written in the same editor, linked to your entries; export to **Markdown, Word (.docx) and PDF**
 - **AI writing assistant and AI Chat** (optional) — any OpenAI-compatible API, editable system prompt and personality, you control exactly what context is sent
-- **Name generator**, **full-text search**, **backup/restore** 
-- **Static website export** of your world
+- **Name generator**, **full-text search**, **backup/restore**
+- **static website export** of your world
 - **Runs entirely locally**: bound to `127.0.0.1`, per-launch token
-- **Zero npm dependencies** for now
+- **zero npm dependencies** - as of now
 
 ## Quick start
 Requires [Node.js](https://nodejs.org) **22.13 or newer**.

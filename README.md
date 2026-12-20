@@ -20,11 +20,11 @@
 Requires [Node.js](https://nodejs.org) **22.13 or newer**.
 
 ```
-git clone https://github.com/YOUR-USERNAME/mythos.git
+git clone https://github.com/Jeevesh-123098/mythos.git
 cd mythos
 npm start            # or double-click start.bat (Windows) / run ./start.sh (macOS, Linux)
 ```
-Mythos opens in its own window at `http://127.0.0.1:4747`. Worlds are stored in `~/Documents/Mythos` (set `MYTHOS_DATA` to change it). Full walkthrough: [docs/Setup_Guide.md](docs/Setup_Guide.md).
+On Windows you can also install Node.js, then just double-click `start.bat`. Mythos opens in its own window (Edge or Chrome) at `http://127.0.0.1:4747`; if no window opens, visit that address in any browser. Worlds are stored in `~/Documents/Mythos` (set `MYTHOS_DATA` to change it).
 
 | Variable | Meaning |
 |---|---|

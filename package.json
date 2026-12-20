@@ -6,9 +6,9 @@
   "license": "MIT",
   "type": "module",
   "private": true,
-  "repository": { "type": "git", "url": "git+https://github.com/YOUR-USERNAME/mythos.git" },
-  "bugs": { "url": "https://github.com/YOUR-USERNAME/mythos/issues" },
-  "homepage": "https://github.com/YOUR-USERNAME/mythos#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/Jeevesh-123098/mythos.git" },
+  "bugs": { "url": "https://github.com/Jeevesh-123098/mythos/issues" },
+  "homepage": "https://github.com/Jeevesh-123098/mythos#readme",
   "engines": { "node": ">=22.13.0" },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js",

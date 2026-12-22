@@ -9,7 +9,7 @@ import { seedWorld } from './seed.js';
 import { rebuildIndex } from './search.js';
 
 export const DEFAULT_SETTINGS = {
-  theme: 'parchment', accent: 'gold', fontSize: 15, density: 'comfortable',
+  theme: 'parchment', accent: 'theme', uiFont: 'sourcesans', editorFont: 'lora', headingFont: 'cardo', lineSpacing: 'normal', fontSize: 15, density: 'comfortable',
   editorDefaultMode: 'rich', autosave: true, autosaveDelayMs: 1500, spellcheck: true,
   showSidebar: true, showInspector: true, restoreTabs: true, startupPage: 'dashboard', openLastWorld: false,
   sidebarWidth: 230, inspectorWidth: 280,

@@ -1,3 +1,4 @@
+import { THEMES, ACCENTS, FONTS, BODY_FONTS, HEADING_FONTS, UI_FONTS, SPACING } from '../lib/appearance.js';
 import { h, clear } from '../lib/dom.js';
 import { api } from '../lib/api.js';
 import { modal, confirmDialog, toast } from '../lib/dialogs.js';
@@ -13,6 +14,13 @@ registerView({
       h('div', { class: 'grow', style: { minWidth: '200px' } }, h('div', {}, label), hint && h('div', { class: 'muted' }, hint)), h('div', { style: { minWidth: '210px' } }, control));
     const section = (title, ...kids) => h('section', { class: 'card stack', style: { gap: '6px' } }, h('h3', {}, title), ...kids);
     const select = (key, opts) => h('select', { 'aria-label': key, onchange: (e) => { const v = e.target.value; save({ [key]: typeof S()[key] === 'number' ? Number(v) : v }); } }, opts.map(([v, l]) => h('option', { value: v, selected: String(S()[key]) === String(v) }, l)));
+    const themeStrip = () => {
+      const btns = THEMES.map((t) => h('button', { type: 'button', class: 'theme-chip', 'aria-label': `${t.label} theme`, title: t.label, onclick: () => { save({ theme: t.key }); } },
+        h('span', { class: 'theme-dots' }, ...t.swatch.map((c) => h('span', { style: { background: c } }))), h('span', {}, t.label.replace(' (high contrast)', ''))));
+      const mark = () => btns.forEach((b, i) => b.setAttribute('aria-pressed', String(THEMES[i].key === S().theme)));
+      mark(); app.bus.addEventListener?.('settings:changed', mark);
+      return h('div', { class: 'theme-strip' }, ...btns);
+    };
     const toggle = (key) => h('input', { type: 'checkbox', checked: !!S()[key], 'aria-label': key, style: { width: 'auto', minHeight: 0 }, onchange: (e) => save({ [key]: e.target.checked }) });
     const num = (key, min, max, step = 1) => h('input', { type: 'number', min, max, step, value: S()[key], 'aria-label': key, onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= min && v <= max) save({ [key]: v }); else { e.target.value = S()[key]; toast(`Enter a number from ${min} to ${max}`, 'error'); } } });
 
@@ -78,8 +86,13 @@ registerView({
 
     el.append(h('div', { class: 'stack', style: { maxWidth: '860px', margin: '0 auto' } }, h('h2', {}, 'Settings'),
       section('Appearance',
-        row('Theme', select('theme', [['parchment', 'Parchment (light)'], ['night', 'Night ink (dark)']])),
-        row('Accent colour', select('accent', [['gold', 'Gold'], ['forest', 'Forest green'], ['burgundy', 'Burgundy']])),
+        row('Theme', select('theme', THEMES.map((t) => [t.key, `${t.label} (${t.mode})`])), 'Applies at once'),
+        themeStrip(),
+        row('Accent colour', select('accent', ACCENTS), 'Links, highlights and buttons'),
+        row('Writing font', select('editorFont', BODY_FONTS.map((k) => [k, FONTS[k][0]])), 'Entries and stories'),
+        row('Heading font', select('headingFont', [['body', 'Same as writing font'], ...HEADING_FONTS.map((k) => [k, FONTS[k][0]])])),
+        row('Interface font', select('uiFont', UI_FONTS.map((k) => [k, FONTS[k][0]])), 'Menus, buttons, lists'),
+        row('Line spacing', select('lineSpacing', SPACING.map(([k, l]) => [k, l])), 'In the writing area'),
         row('Text size', select('fontSize', [[13, 'Small (13)'], [15, 'Default (15)'], [17, 'Large (17)'], [19, 'Extra large (19)']])),
         row('Density', select('density', [['comfortable', 'Comfortable'], ['compact', 'Compact']])),
         row('Show sidebar', toggle('showSidebar')), row('Show inspector', toggle('showInspector'))),

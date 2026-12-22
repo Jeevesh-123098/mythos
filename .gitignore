@@ -21,4 +21,6 @@ Thumbs.db
 # secrets
 .env
 .env.*
+
+# docs folder (not published)
 docs/

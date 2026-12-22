@@ -1,0 +1,16 @@
+/* Bundled open-licence fonts (SIL OFL 1.1) - see ../fonts/README.md */
+@font-face { font-family: 'Lora'; src: url(../fonts/Lora.ttf) format('truetype'); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lora'; src: url(../fonts/Lora-Italic.ttf) format('truetype'); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Cardo'; src: url(../fonts/Cardo-Regular.ttf) format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Cardo'; src: url(../fonts/Cardo-Italic.ttf) format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Cardo'; src: url(../fonts/Cardo-Bold.ttf) format('truetype'); font-weight: 600 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Crimson Text'; src: url(../fonts/CrimsonText-Regular.ttf) format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Crimson Text'; src: url(../fonts/CrimsonText-Italic.ttf) format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Crimson Text'; src: url(../fonts/CrimsonText-SemiBold.ttf) format('truetype'); font-weight: 600 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Crimson Text'; src: url(../fonts/CrimsonText-SemiBoldItalic.ttf) format('truetype'); font-weight: 600 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Gelasio'; src: url(../fonts/Gelasio.ttf) format('truetype'); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Gelasio'; src: url(../fonts/Gelasio-Italic.ttf) format('truetype'); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Source Sans 3'; src: url(../fonts/SourceSans3.ttf) format('truetype'); font-weight: 200 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Source Sans 3'; src: url(../fonts/SourceSans3-Italic.ttf) format('truetype'); font-weight: 200 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url(../fonts/DMSans.ttf) format('truetype'); font-weight: 100 1000; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url(../fonts/DMSans-Italic.ttf) format('truetype'); font-weight: 100 1000; font-style: italic; font-display: swap; }

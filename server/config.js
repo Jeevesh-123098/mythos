@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.2.0';
 export const PORT = Number(process.env.MYTHOS_PORT || 4747);
 export const HOST = '127.0.0.1'; // loopback only: nothing is exposed to the network
 

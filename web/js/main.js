@@ -1,5 +1,6 @@
 import { h, clear, debounce, snippetHtml } from './lib/dom.js';
 import { api, worldApi } from './lib/api.js';
+import { applyAppearance, THEMES } from './lib/appearance.js';
 import { toast, modal, confirmDialog, formDialog, promptDialog, menu, emptyState } from './lib/dialogs.js';
 import { views, commands, registerCommand, comboFromEvent, keysFor } from './registry.js';
 import './views/index.js';
@@ -17,8 +18,7 @@ let app;
 // ------------------------------------------------------------------ settings & theme
 function applySettings() {
   const s = S.settings, r = document.documentElement;
-  r.dataset.theme = s.theme === 'night' ? 'night' : 'parchment';
-  r.dataset.accent = s.accent || 'gold';
+  applyAppearance(s, r);
   r.dataset.density = s.density || 'comfortable';
   r.style.setProperty('--fs', `${s.fontSize || 15}px`);
   r.style.setProperty('--sidebar-w', `${s.sidebarWidth || 230}px`);
@@ -350,7 +350,7 @@ function registerCoreCommands() {
   add('inspector.toggle', 'Toggle inspector', ['Ctrl+Shift+D'], toggleInspector);
   add('sidebar.toggle', 'Toggle sidebar', [], () => saveSettings({ showSidebar: !S.settings.showSidebar }));
   add('fullscreen.toggle', 'Toggle fullscreen', ['F11'], () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()));
-  add('theme.toggle', 'Toggle light / night theme', [], () => saveSettings({ theme: S.settings.theme === 'night' ? 'parchment' : 'night' }));
+  add('theme.toggle', 'Switch between a light and a dark theme', [], () => saveSettings({ theme: THEMES.find((t) => t.key === S.settings.theme)?.mode === 'dark' ? 'parchment' : 'night' }));
   add('world.switch', 'Switch world…', [], leaveWorld);
   for (const n of NAV.filter((x) => x.kind)) add(`open.${n.id}`, `Open ${n.label}`, [], (a) => a.openTab(n.kind, n.params || {}, { title: n.label }), { when: () => views.has(n.kind) });
   add('focus.toggle', 'Toggle focus mode (more writing space)', ['Ctrl+Shift+M'], () => toggleFocusMode());

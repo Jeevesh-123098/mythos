@@ -11,6 +11,7 @@
 - **Calendars, events and timelines**, **maps** with pins
 - **Stories** — stories, novels and scripts written in the same editor, linked to your entries; export to **Markdown, Word (.docx) and PDF**
 - **AI writing assistant and AI Chat** (optional) — any OpenAI-compatible API, editable system prompt and personality, you control exactly what context is sent
+- **Eight themes**, eight accent colours and separate writing / heading / interface fonts (bundled, works offline)
 - **Name generator**, **full-text search**, **backup/restore**
 - **static website export** of your world
 - **Runs entirely locally**: bound to `127.0.0.1`, per-launch token
@@ -20,7 +21,7 @@
 Requires [Node.js](https://nodejs.org) **22.13 or newer**.
 
 ```
-git clone https://github.com/Jeevesh-123098/mythos.git
+git clone https://github.com/YOUR-USERNAME/mythos.git
 cd mythos
 npm start            # or double-click start.bat (Windows) / run ./start.sh (macOS, Linux)
 ```

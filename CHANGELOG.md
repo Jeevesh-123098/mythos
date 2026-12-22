@@ -2,6 +2,13 @@
 
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [1.2.0]
+### Added
+- **Six new themes:** Vellum, Sepia and Plain paper (high contrast) in light; Slate, Midnight and Hearth in dark — alongside Parchment and Night ink. A swatch picker in Settings shows them all.
+- **Accent colours:** Theme default, Gold, Forest green, Burgundy, Indigo, Teal, Plum, Rust (each tuned for light and dark themes).
+- **Fonts:** separate Writing, Heading and Interface font pickers — Lora, Crimson Text, Cardo, Gelasio, Source Sans 3, DM Sans, Times New Roman (from your system) and System default. Open-licence fonts are bundled in `web/fonts` (SIL OFL), so everything works offline. Line spacing option for the writing area.
+- The default heading font is now Cardo (was a fantasy-style display face), and the interface font Source Sans 3.
+
 ## [1.1.1]
 ### Fixed
 - Focus mode showed a blank screen. It now hides menus and puts the cursor in the open entry or story; with nothing to write in, it asks what to write (recent stories/entries, or a new entry). Also fixes the main column collapsing when both side panels are hidden.

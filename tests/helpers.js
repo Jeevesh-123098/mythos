@@ -10,9 +10,19 @@ export function tempRoot() { return fs.mkdtempSync(path.join(os.tmpdir(), 'mytho
 export async function startTestServer() {
   const root = tempRoot();
   const app = new AppContext(root);
-  const port = 20000 + Math.floor(Math.random() * 20000);
-  const { server, token } = createMythosServer(app, { port });
-  await new Promise((r) => server.listen(port, '127.0.0.1', r));
+  // Pick a random port and retry if it happens to be taken (other test files run in parallel; CI machines have busy ports).
+  let port, server, token;
+  for (let attempt = 0; ; attempt++) {
+    port = 20000 + Math.floor(Math.random() * 20000);
+    ({ server, token } = createMythosServer(app, { port }));
+    try {
+      await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', () => { server.off('error', reject); resolve(); }); });
+      break;
+    } catch (e) {
+      try { server.close(); } catch { /* never listened */ }
+      if (e.code !== 'EADDRINUSE' || attempt >= 30) throw e;
+    }
+  }
   const origin = `http://localhost:${port}`;
   const headers = (extra = {}) => ({ Cookie: `mythos_token=${token}`, 'X-Mythos': '1', ...extra });
   async function call(method, url, body, opts = {}) {

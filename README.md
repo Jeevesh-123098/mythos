@@ -21,7 +21,7 @@
 Requires [Node.js](https://nodejs.org) **22.13 or newer**.
 
 ```
-git clone https://github.com/YOUR-USERNAME/mythos.git
+git clone https://github.com/Jeevesh-123098/mythos.git
 cd mythos
 npm start            # or double-click start.bat (Windows) / run ./start.sh (macOS, Linux)
 ```

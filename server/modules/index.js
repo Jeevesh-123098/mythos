@@ -16,9 +16,10 @@ import * as backup from './backup.js';
 import * as ai from './ai.js';
 import * as aichat from './aichat.js';
 import * as stories from './stories.js';
+import * as importer from './importer.js';
 import * as exporter from './export.js';
 import * as site from './site.js';
 import * as species from './species.js';
 import * as versions from './versions.js';
 
-export default [ai, aichat, stories, exporter, site, species, versions, worlds, organization, templates, entries, search, dashboard, assets, relationships, family, dynasties, calendars, events, maps, backup];
+export default [ai, aichat, stories, importer, exporter, site, species, versions, worlds, organization, templates, entries, search, dashboard, assets, relationships, family, dynasties, calendars, events, maps, backup];

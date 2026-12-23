@@ -57,6 +57,14 @@ function deleteChapterTree(db, id) {
   db.run('DELETE FROM StoryChapters WHERE ChapterId = ?', id);
 }
 
+export function addChapter(db, sid, parentId, title) {
+  if (parentId) { const par = requireChapter(db, parentId); if (par.StoryId !== sid || par.ParentChapterId) throw badRequest('Scenes can only be placed under a top-level act or chapter'); }
+  const id = newId(), now = nowIso();
+  const order = (db.value('SELECT MAX(SortOrder) FROM StoryChapters WHERE StoryId = ? AND ParentChapterId IS ?', sid, parentId ?? null) ?? -1) + 1;
+  db.run('INSERT INTO StoryChapters (ChapterId, StoryId, ParentChapterId, Title, SortOrder, DocumentJson, MarkdownCache, CreatedAt, UpdatedAt) VALUES (?,?,?,?,?,?,?,?,?)', id, sid, parentId ?? null, title, order, makeDocumentJson(''), '', now, now);
+  return id;
+}
+
 export function register(router) {
   const base = '/api/worlds/:wid';
 
@@ -100,13 +108,6 @@ export function register(router) {
     return { deleted: true };
   });
 
-  function addChapter(db, sid, parentId, title) {
-    if (parentId) { const par = requireChapter(db, parentId); if (par.StoryId !== sid || par.ParentChapterId) throw badRequest('Scenes can only be placed under a top-level act or chapter'); }
-    const id = newId(), now = nowIso();
-    const order = (db.value('SELECT MAX(SortOrder) FROM StoryChapters WHERE StoryId = ? AND ParentChapterId IS ?', sid, parentId ?? null) ?? -1) + 1;
-    db.run('INSERT INTO StoryChapters (ChapterId, StoryId, ParentChapterId, Title, SortOrder, DocumentJson, MarkdownCache, CreatedAt, UpdatedAt) VALUES (?,?,?,?,?,?,?,?,?)', id, sid, parentId ?? null, title, order, makeDocumentJson(''), '', now, now);
-    return id;
-  }
   router.post(`${base}/stories/:sid/chapters`, (ctx) => {
     const db = ctx.db, s = requireStory(db, ctx.params.sid), b = ctx.body;
     const title = requireString(b.title ?? 'Untitled', 'Title', { max: 300 });

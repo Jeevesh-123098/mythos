@@ -182,6 +182,7 @@ const NAV = [
   { sep: 'Library' },
   { id: 'templates', icon: '📐', label: 'Templates', kind: 'templates' },
   { id: 'assets', icon: '🖼️', label: 'Assets', kind: 'assets' },
+  { id: 'import', icon: '📥', label: 'Import', kind: 'import' },
   { id: 'favorites', icon: '⭐', label: 'Favorites', kind: 'entries', params: { favorite: '1' } },
   { id: 'recent', icon: '🕘', label: 'Recent', kind: 'entries', params: { sort: 'updated', order: 'desc' } },
   { sep: 'AI' },

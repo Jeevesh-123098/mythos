@@ -12,6 +12,7 @@
 - **Stories** — stories, novels and scripts written in the same editor, linked to your entries; export to **Markdown, Word (.docx) and PDF**
 - **AI writing assistant and AI Chat** (optional) — any OpenAI-compatible API, editable system prompt and personality, you control exactly what context is sent
 - **Eight themes**, eight accent colours and separate writing / heading / interface fonts (bundled, works offline)
+- **Import** from Markdown, Word, HTML, CSV, JSON or an Obsidian vault — as entries or as a story
 - **Name generator**, **full-text search**, **backup/restore**
 - **static website export** of your world
 - **Runs entirely locally**: bound to `127.0.0.1`, per-launch token

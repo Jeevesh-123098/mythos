@@ -2,6 +2,11 @@
 
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [1.3.0]
+### Added
+- **Import** (Library → Import). Bring in Markdown, plain text, Word (.docx), HTML, CSV/TSV, JSON, or a zip of those (such as an Obsidian vault), or paste text. Import as **entries** or as a **story** (each part becomes a chapter). Documents can be kept whole or split at #/##/### headings.
+- Rule-based sorting only (no AI): entry type, category and tags come from front matter, folder names or CSV columns, and you review and edit everything before it is saved. Existing titles are flagged (skip, rename or import anyway). `[[Wiki links]]` between imported notes become real Mythos links.
+
 ## [1.2.0]
 ### Added
 - **Six new themes:** Vellum, Sepia and Plain paper (high contrast) in light; Slate, Midnight and Hearth in dark — alongside Parchment and Night ink. A swatch picker in Settings shows them all.

@@ -17,6 +17,7 @@ import './settings.js';
 import './backup.js';
 import './stories.js';
 import './names.js';
+import './import.js';
 import './aiSettings.js';
 import './aiDock.js';
 import './parts/species.js';

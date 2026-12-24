@@ -187,6 +187,7 @@ const NAV = [
   { id: 'templates', icon: '📐', label: 'Templates', kind: 'templates' },
   { id: 'assets', icon: '🖼️', label: 'Assets', kind: 'assets' },
   { id: 'import', icon: '📥', label: 'Import', kind: 'import' },
+  { id: 'worldbook', icon: '📖', label: 'World Book', kind: 'worldbook' },
   { id: 'consistency', icon: '🔍', label: 'Consistency Check', kind: 'consistency' },
   { id: 'favorites', icon: '⭐', label: 'Favorites', kind: 'entries', params: { favorite: '1' } },
   { id: 'recent', icon: '🕘', label: 'Recent', kind: 'entries', params: { sort: 'updated', order: 'desc' } },

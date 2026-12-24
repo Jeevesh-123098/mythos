@@ -13,7 +13,7 @@ function imageSize(buf) {
   return null;
 }
 
-export function buildDocx(file, { title, author = '', synopsis = '', parts, script = false, titlePage = true, loadAsset }) {
+export function buildDocx(file, { title, author = '', synopsis = '', parts, script = false, titlePage = true, loadAsset, toc = null, headingShift = 0 }) {
   const rels = []; const media = []; let rid = 100, imgN = 0;
   const addRel = (type, target, external) => { const id = `rId${rid++}`; rels.push(`<Relationship Id="${id}" Type="${type}" Target="${X(target)}"${external ? ' TargetMode="External"' : ''}/>`); return id; };
   const font = script ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : '';
@@ -45,13 +45,23 @@ export function buildDocx(file, { title, author = '', synopsis = '', parts, scri
     if (synopsis) body.push(para(runs(synopsis), '<w:ind w:left="720" w:right="720"/><w:jc w:val="center"/>'));
     body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   }
+  if (toc?.length) {
+    // Contents: a real Word TOC field whose stored result is the plain list, so every viewer shows it and Word can refresh page numbers.
+    body.push(para('<w:r><w:rPr><w:b/><w:sz w:val="36"/></w:rPr><w:t>Contents</w:t></w:r>', '<w:spacing w:after="240"/>'));
+    toc.forEach((t, i) => {
+      const lead = i === 0 ? '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>' : '';
+      const tail = i === toc.length - 1 ? '<w:r><w:fldChar w:fldCharType="end"/></w:r>' : '';
+      body.push(para(`${lead}<w:r>${t.level === 1 ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${X(t.text)}</w:t></w:r>${tail}`, `<w:spacing w:before="${t.level === 1 ? 160 : 0}" w:after="40"/><w:ind w:left="${t.level === 1 ? 0 : 360}"/>`));
+    });
+    body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+  }
   let firstPart = true;
   for (const part of parts) {
     if (part.heading) { if (!firstPart && part.heading.level === 1) body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>'); heading(part.heading.level, part.heading.text); }
     firstPart = false;
     for (const b of blocks(part.md || '')) {
       switch (b.t) {
-        case 'h': if (script) body.push(para(runs(b.text.toUpperCase(), '<w:b/>'), '<w:keepNext/><w:spacing w:before="240"/>')); else heading(Math.min(3, b.level + 1), b.text); break;
+        case 'h': if (script) body.push(para(runs(b.text.toUpperCase(), '<w:b/>'), '<w:keepNext/><w:spacing w:before="240"/>')); else heading(Math.min(3, b.level + 1 + headingShift), b.text); break;
         case 'p': {
           const toks = inline(b.text), allBold = toks.length && toks.every((t) => t.b), allItalic = toks.length && toks.every((t) => t.i);
           if (script && allBold) body.push(para(runs(b.text), '<w:keepNext/><w:ind w:left="3000"/>'));

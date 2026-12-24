@@ -2,7 +2,7 @@ import { h, clear } from '../lib/dom.js';
 import { modal, toast } from '../lib/dialogs.js';
 import { registerCommand } from '../registry.js';
 
-async function postForFile(url, body) {
+export async function postForFile(url, body) {
   const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-Mythos': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!res.ok) {
     let e = {}; try { e = (await res.json()).error || {}; } catch { /* not json */ }
@@ -11,11 +11,11 @@ async function postForFile(url, body) {
   const cd = res.headers.get('Content-Disposition') || '', m = /filename\*=UTF-8''([^;]+)/.exec(cd);
   return { blob: await res.blob(), name: m ? decodeURIComponent(m[1]) : 'export' };
 }
-function saveBlob({ blob, name }) {
+export function saveBlob({ blob, name }) {
   const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name, style: { display: 'none' } });
   document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
 }
-const chk = (label, checked, onchange, indent = 0) => h('label', { class: 'row', style: { marginLeft: `${indent * 18}px`, gap: '8px' } }, h('input', { type: 'checkbox', style: { width: 'auto', minHeight: 0 }, checked, onchange: (e) => onchange(e.target.checked) }), label);
+export const chk = (label, checked, onchange, indent = 0) => h('label', { class: 'row', style: { marginLeft: `${indent * 18}px`, gap: '8px' } }, h('input', { type: 'checkbox', style: { width: 'auto', minHeight: 0 }, checked, onchange: (e) => onchange(e.target.checked) }), label);
 
 /** Export one story: Markdown / Word / PDF, whole story or chosen chapters. `chapters` = flat ordered list from the outline. */
 export function openStoryExportDialog({ app, story, chapters }) {

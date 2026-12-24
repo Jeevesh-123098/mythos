@@ -2,6 +2,10 @@
 
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [1.6.0]
+### Added
+- **World Book** (Library → World Book). Compile your entries into one printable book as **Word**, **PDF** or **Markdown**: title page, table of contents, entries grouped by type or as one A–Z list, a fact sheet for each entry (type, category, custom fields, tags), optional relationships and cover images. Choose whole types or individual entries; archived entries are optional and Inbox quick notes are never included. In the PDF, links between entries are clickable and pages are numbered. If Edge/Chrome isn't available for the PDF, a print page opens instead.
+
 ## [1.5.0]
 ### Added
 - **Quick notes.** Press **Alt+Q** (or the **📝 Note** button in the top bar, or the command palette) to jot something down without choosing a type. It is saved as a plain *Quick note* in the new **Inbox** (Lore section of the sidebar, with a count). Ctrl+Enter saves, Ctrl+Shift+Enter saves and opens it. The first line becomes the title if you don't type one.

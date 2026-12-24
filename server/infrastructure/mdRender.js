@@ -46,7 +46,7 @@ export function blocks(md) {
 }
 
 const assetId = (src) => (/^asset:([0-9a-f-]{36})$/i.exec(src) || [])[1] || null;
-const safeHref = (h) => (/^(https?:|mailto:)/i.test(h) || /^(\.\.\/|\.\/)?(entries|stories)\/[\w.-]+\.html$/.test(h) ? h : null);
+const safeHref = (h) => (/^(https?:|mailto:)/i.test(h) || /^#e-[0-9a-f-]{36}$/i.test(h) || /^(\.\.\/|\.\/)?(entries|stories)\/[\w.-]+\.html$/.test(h) ? h : null);
 
 export function inlineHtml(text, { assetUrl } = {}) {
   return inline(text).map((t) => {

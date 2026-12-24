@@ -17,7 +17,7 @@ export function listEntries(db, q = {}) {
   const where = [], p = [];
   if (q.type) { where.push('e.EntryType = ?'); p.push(q.type); }
   if (q.types) { const t = q.types.split(',').filter(Boolean); where.push(`e.EntryType IN (${placeholders(t.length)})`); p.push(...t); }
-  if (q.group) { where.push('e.EntryType IN (SELECT TypeKey FROM EntryTypes WHERE NavGroup = ?)'); p.push(q.group); }
+  if (q.group) { where.push("e.EntryType IN (SELECT TypeKey FROM EntryTypes WHERE NavGroup = ? AND TypeKey <> 'note')"); p.push(q.group); }
   if (q.categoryId === 'none') where.push('e.CategoryId IS NULL');
   else if (q.categoryId) { const ids = categoryAndDescendants(db, q.categoryId); where.push(`e.CategoryId IN (${ids.map(() => '?').join(',')})`); p.push(...ids); }
   if (q.folderId === 'none') where.push('e.FolderId IS NULL');
@@ -263,6 +263,37 @@ export function register(router) {
       if ('status' in b) { if (!['active', 'archived'].includes(b.status)) throw badRequest('Invalid status'); sets.push('Status = ?'); p.push(b.status); }
       if ('isDeceased' in b) { sets.push('IsDeceased = ?'); p.push(b.isDeceased ? 1 : 0); }
       if (sets.length) { sets.push('UpdatedAt = ?'); p.push(nowIso()); db.run(`UPDATE Entries SET ${sets.join(', ')} WHERE EntryId = ?`, ...p, id); }
+      indexEntry(db, id);
+    });
+    return loadFull(db, id);
+  });
+
+  // Quick-capture: turn a plain "Quick note" into a standard typed entry. Text, tags and links are kept;
+  // a template (optional) adds its default field values and any section headings the note doesn't already have.
+  router.post(`${base}/entries/:id/convert`, (ctx) => {
+    const { db } = ctx, id = ctx.params.id, b = ctx.body || {};
+    const cur = requireEntry(db, id);
+    if (cur.EntryType !== 'note') throw badRequest('Only quick notes can be turned into entries');
+    if (!b.entryType || b.entryType === 'note' || !db.get('SELECT 1 FROM EntryTypes WHERE TypeKey = ?', b.entryType)) throw badRequest('Choose an entry type');
+    let tpl = null;
+    if (b.templateId) {
+      tpl = db.get('SELECT * FROM Templates WHERE TemplateId = ?', b.templateId);
+      if (!tpl) throw notFound('Template');
+      if (tpl.EntryType !== b.entryType) throw badRequest('That template belongs to a different entry type');
+    }
+    checkCategory(db, b.categoryId || null, b.entryType);
+    db.tx(() => {
+      db.run('UPDATE Entries SET EntryType = ?, TemplateId = ?, CategoryId = ?, UpdatedAt = ? WHERE EntryId = ?', b.entryType, tpl?.TemplateId ?? null, b.categoryId || null, nowIso(), id);
+      if (tpl) {
+        const def = parseDefinition(tpl.TemplateDefinition);
+        const doc = db.get('SELECT MarkdownCache FROM EntryDocuments WHERE EntryId = ?', id);
+        let md = doc?.MarkdownCache ?? '';
+        const missing = def.sections.filter((sec) => !new RegExp(`^#{1,6}\\s+${sec.heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'mi').test(md));
+        if (missing.length) saveEntryDocument(db, id, `${md.replace(/\s+$/, '')}${md.trim() ? '\n\n' : ''}${missing.map((sec) => `## ${sec.heading}\n\n`).join('')}`);
+        for (const f of def.fields) {
+          if (f.default != null && f.default !== '') { const fd = db.get('SELECT * FROM CustomFields WHERE CustomFieldId = ?', f.id); if (fd) writeValue(db, id, fd, f.default); }
+        }
+      }
       indexEntry(db, id);
     });
     return loadFull(db, id);

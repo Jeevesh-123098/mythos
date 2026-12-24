@@ -13,6 +13,7 @@
 - **AI writing assistant and AI Chat** (optional) — any OpenAI-compatible API, editable system prompt and personality, you control exactly what context is sent
 - **Eight themes**, eight accent colours and separate writing / heading / interface fonts (bundled, works offline)
 - **Import** from Markdown, Word, HTML, CSV, JSON or an Obsidian vault — as entries or as a story
+- **Consistency check** that spots impossible dates, duplicate names and unlinked mentions
 - **Name generator**, **full-text search**, **backup/restore**
 - **static website export** of your world
 - **Runs entirely locally**: bound to `127.0.0.1`, per-launch token

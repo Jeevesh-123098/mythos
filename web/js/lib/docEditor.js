@@ -54,7 +54,7 @@ export function createDocEditor(o) {
   const updateWords = debounce(() => { const t = getMd().replace(/[#*_`>\[\]|~-]/g, ' ').trim(); words.textContent = `${t ? t.split(/\s+/).length : 0} words`; }, 400);
 
   // ---------- drafts (crash recovery) ----------
-  const writeDraft = debounce(() => { try { localStorage.setItem(o.draftKey, JSON.stringify({ md: getMd(), version: S.version, ts: Date.now(), extra: o.draftExtra?.() })); } catch { /* storage unavailable */ } }, 700);
+  const writeDraft = debounce(() => { if (S.destroyed || !dirty()) return; try { localStorage.setItem(o.draftKey, JSON.stringify({ md: getMd(), version: S.version, ts: Date.now(), extra: o.draftExtra?.() })); } catch { /* storage unavailable */ } }, 700);
   const clearDraft = () => { try { localStorage.removeItem(o.draftKey); } catch { /* ignore */ } };
   const autosave = debounce(() => api.flush().catch(() => {}), app.settings.autosaveDelayMs || 1500);
 

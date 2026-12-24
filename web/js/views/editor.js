@@ -66,6 +66,7 @@ registerView({
     function drawHead() {
       clear(cover);
       if (data.entry.coverAssetId) cover.append(h('img', { class: 'cover-img', src: app.api.assetUrl(data.entry.coverAssetId), alt: `Cover image for ${data.entry.title}` }));
+      if (data.entry.type === 'note') cover.append(h('div', { class: 'banner note-banner', role: 'status' }, h('span', {}, '📝 This is a quick note with no type yet.'), h('button', { class: 'btn primary', onclick: async () => { try { await doc.flush(); } catch { return; } app.turnIntoEntry(id, async () => { await app.closeTab(tab.id, { force: true }); app.openEntry(id); app.refreshSidebar(); }); } }, 'Turn into an entry')));
       drawStar();
     }
     async function setCover() {
@@ -104,7 +105,7 @@ registerView({
       const typeInfo = app.typeInfo(data.entry.type);
       const wrap = h('div');
       wrap.append(sect('Details',
-        lbl('Type', h('select', { onchange: async (e) => { if (await confirmDialog({ title: 'Change entry type?', message: 'The template link is removed; your text and field values are kept. If the current category doesn’t fit the new type, it is cleared.', confirmLabel: 'Change type' })) { await patch({ entryType: e.target.value }); app.refreshSidebar(); } else e.target.value = data.entry.type; } }, app.types.map((t) => h('option', { value: t.key, selected: t.key === data.entry.type }, `${t.icon} ${t.label}`)))),
+        lbl('Type', h('select', { onchange: async (e) => { if (await confirmDialog({ title: 'Change entry type?', message: 'The template link is removed; your text and field values are kept. If the current category doesn’t fit the new type, it is cleared.', confirmLabel: 'Change type' })) { await patch({ entryType: e.target.value }); app.refreshSidebar(); } else e.target.value = data.entry.type; } }, app.types.filter((t) => t.key !== 'note' || data.entry.type === 'note').map((t) => h('option', { value: t.key, selected: t.key === data.entry.type }, `${t.icon} ${t.label}`)))),
         lbl('Category', h('select', { 'aria-label': 'Category', onchange: async (e) => { try { await patch({ categoryId: e.target.value || null }); } catch (er) { toast(er.message, 'error'); drawInspectorSoon(); } } }, categoryOptions(cats.items, typeInfo, data.entry.categoryId))),
         lbl('Folder', h('select', { onchange: (e) => patch({ folderId: e.target.value || null }) }, opts(folders.items, data.entry.folderId))),
         data.entry.type === 'character' && h('label', { class: 'row', style: { marginBottom: '6px' } }, h('input', { type: 'checkbox', style: { width: 'auto', minHeight: 0 }, checked: data.entry.isDeceased, onchange: (e) => patch({ isDeceased: e.target.checked }) }), 'Deceased'),

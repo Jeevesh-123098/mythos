@@ -17,7 +17,7 @@ export default registerView({
     const modeBtns = ['list', 'grid', 'table'].map((m) => h('button', { class: `btn icon ${st.mode === m ? 'active' : ''}`, title: `${m} view`, 'aria-label': `${m} view`, onclick: () => { st.mode = m; try { localStorage.setItem('mythos:listmode', m); } catch { /* ignore */ } modeBtns.forEach((b, i) => b.classList.toggle('active', ['list', 'grid', 'table'][i] === m)); render(); } }, { list: '☰', grid: '▦', table: '▤' }[m]));
     const bulk = h('div', { class: 'row hidden' });
     const body = h('div'), more = h('div', { class: 'row', style: { justifyContent: 'center', margin: '12px' } });
-    el.append(h('div', { class: 'row spread' }, h('h2', {}, tab.title), h('button', { class: 'btn primary', onclick: () => app.newEntry({ type: p.type, categoryId: st.categoryId || undefined, folderId: st.folderId || undefined }) }, '＋ New entry')),
+    el.append(h('div', { class: 'row spread' }, h('h2', {}, tab.title), h('button', { class: 'btn primary', onclick: () => p.type === 'note' ? app.quickCapture() : app.newEntry({ type: p.type, categoryId: st.categoryId || undefined, folderId: st.folderId || undefined }) }, '＋ New entry')),
       h('div', { class: 'toolbar', style: { marginTop: '10px' } }, search,
         p.type || typeOpts.length < 2 ? null : sel('Type', 'type', typeOpts),
         sel('Category', 'categoryId', [{ v: 'none', l: '(uncategorized)' }, ...flatten(cats.items).map((c) => ({ v: c.id, l: `${'\u00a0\u00a0'.repeat(c.depth)}${c.name}` }))]),

@@ -2,6 +2,19 @@
 
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [1.5.0]
+### Added
+- **Quick notes.** Press **Alt+Q** (or the **📝 Note** button in the top bar, or the command palette) to jot something down without choosing a type. It is saved as a plain *Quick note* in the new **Inbox** (Lore section of the sidebar, with a count). Ctrl+Enter saves, Ctrl+Shift+Enter saves and opens it. The first line becomes the title if you don't type one.
+- **Turn into an entry.** Open a note and press the button at the top: pick a type, optionally a template (its headings and default fields are added, your text is kept) and a category. The note leaves the Inbox and becomes a normal entry.
+- Existing worlds gain the Quick note type automatically (schema v5; a backup is made first). Notes are skipped by the Consistency Check and can't be given a category.
+
+### Fixed
+- A recovered-draft banner could appear on an entry right after saving it.
+
+## [1.4.0]
+### Added
+- **Consistency Check** (Library). Reports things that don't add up, using rules on your own data (no AI, nothing leaves your computer): a parent not older than their child, someone taking part in an event or ruling before they were born, a deceased character still ruling, two current rulers of one title, a founder born after their dynasty, duplicate or near-identical names, categories that no longer fit the entry type, empty entries, and entries that mention another entry by name without linking it. Findings can be ignored (and restored); category mismatches can be fixed in one click. It never changes anything on its own.
+
 ## [1.3.0]
 ### Added
 - **Import** (Library → Import). Bring in Markdown, plain text, Word (.docx), HTML, CSV/TSV, JSON, or a zip of those (such as an Obsidian vault), or paste text. Import as **entries** or as a **story** (each part becomes a chapter). Documents can be kept whole or split at #/##/### headings.

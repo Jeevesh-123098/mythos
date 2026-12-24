@@ -14,6 +14,9 @@ export const BUILTIN_TYPES = [
   { key: 'dynasty', label: 'Dynasty', plural: 'Dynasties', icon: '🛡️', group: 'other' },
 ];
 
+/** Quick-capture notes: plain entries with no type, shown in the Inbox until they are turned into a standard entry. */
+export const NOTE_TYPE = { key: 'note', label: 'Quick note', plural: 'Quick notes', icon: '📝', group: 'other' };
+
 const S = (...h) => h.map((heading) => ({ heading }));
 const F = (name, type = 'text', extra = {}) => ({ name, type, ...extra });
 export const BUILTIN_TEMPLATES = {

@@ -78,6 +78,7 @@ export function effectiveApplies(db, categoryId) {
 }
 
 export function categoryAllowsType(db, categoryId, typeKey) {
+  if (typeKey === 'note') return false; // quick notes stay uncategorised until they become real entries
   const list = effectiveApplies(db, categoryId);
   if (!list.length) return true;
   const group = db.get('SELECT NavGroup FROM EntryTypes WHERE TypeKey = ?', typeKey)?.NavGroup;

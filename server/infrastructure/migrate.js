@@ -6,9 +6,10 @@ import * as world001 from './migrations/world-001.js';
 import * as world002 from './migrations/world-002.js';
 import * as world003 from './migrations/world-003.js';
 import * as world004 from './migrations/world-004.js';
+import * as world005 from './migrations/world-005.js';
 import * as global001 from './migrations/global-001.js';
 
-export const WORLD_MIGRATIONS = [world001, world002, world003, world004];
+export const WORLD_MIGRATIONS = [world001, world002, world003, world004, world005];
 export const GLOBAL_MIGRATIONS = [global001];
 export const WORLD_SCHEMA_VERSION = WORLD_MIGRATIONS.at(-1).version;
 

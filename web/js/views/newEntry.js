@@ -5,7 +5,8 @@ import { categoryOptions } from '../lib/categories.js';
 /** New Entry dialog (UI-06): only a title and a type are required; everything else is optional. */
 export async function openNewEntryDialog(app, { type, title = '', pickTemplate = false, categoryId, folderId, onCreated } = {}) {
   const [templates, cats, folders] = await Promise.all([app.api.get('/templates'), app.api.get('/categories'), app.api.get('/folders')]);
-  let chosenType = type || app.types[0]?.key;
+  const pickable = app.types.filter((t) => t.key !== 'note');
+  let chosenType = type && type !== 'note' ? type : pickable[0]?.key;
   const titleIn = h('input', { type: 'text', value: title, placeholder: 'Name of the character, place, event…', 'aria-label': 'Title', autofocus: true, maxLength: 300 });
   const typeBox = h('div', { class: 'row wrap', role: 'radiogroup', 'aria-label': 'Entry type' });
   const tplSel = h('select', { 'aria-label': 'Template' });
@@ -16,7 +17,7 @@ export async function openNewEntryDialog(app, { type, title = '', pickTemplate =
   const tagsIn = h('input', { type: 'text', placeholder: 'comma, separated, tags', 'aria-label': 'Tags' });
   const err = h('div', { class: 'banner error hidden', role: 'alert' });
   const renderTypes = () => {
-    clear(typeBox).append(...app.types.map((t) => h('button', { type: 'button', role: 'radio', 'aria-checked': t.key === chosenType, class: `btn ${t.key === chosenType ? 'active' : ''}`, onclick: () => { chosenType = t.key; renderTypes(); renderTemplates(); renderCats(); } }, h('span', { 'aria-hidden': 'true' }, t.icon), t.label)));
+    clear(typeBox).append(...pickable.map((t) => h('button', { type: 'button', role: 'radio', 'aria-checked': t.key === chosenType, class: `btn ${t.key === chosenType ? 'active' : ''}`, onclick: () => { chosenType = t.key; renderTypes(); renderTemplates(); renderCats(); } }, h('span', { 'aria-hidden': 'true' }, t.icon), t.label)));
   };
   const renderTemplates = () => {
     const list = templates.items.filter((t) => t.entryType === chosenType);

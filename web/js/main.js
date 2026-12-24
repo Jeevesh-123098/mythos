@@ -7,6 +7,7 @@ import './views/index.js';
 import { renderWelcome } from './views/welcome.js';
 import { openPalette } from './views/palette.js';
 import { openNewEntryDialog } from './views/newEntry.js';
+import { openCapture, openTurnIntoEntry } from './views/capture.js';
 
 const root = document.getElementById('root');
 const bus = new EventTarget();
@@ -42,6 +43,8 @@ function makeApp() {
     openTab, closeTab: (id) => closeTab(id), activateTab,
     openEntry: (id, opts = {}) => openTab('entry', { id }, { newTab: opts.newTab }),
     newEntry: (opts) => openNewEntryDialog(app, opts),
+    quickCapture: () => openCapture(app),
+    turnIntoEntry: (id, done) => openTurnIntoEntry(app, id, done),
     setTabTitle: (tab, title) => { tab.title = title; renderTabs(); persistTabs(); },
     setDirty: (tab, dirty) => { tab.dirty = dirty; renderTabs(); },
     setInspector: (tab, node) => { clear(tab.inspEl); if (node) tab.inspEl.append(node); },
@@ -162,6 +165,7 @@ setInterval(() => { if (S.shell) updateSaveStatus(); }, 500);
 // ------------------------------------------------------------------ sidebar
 const NAV = [
   { id: 'home', icon: '🏠', label: 'Home', kind: 'dashboard' },
+  { id: 'inbox', icon: '📝', label: 'Inbox', kind: 'entries', params: { type: 'note' }, group: 'inbox' },
   { id: 'all', icon: '📚', label: 'All Entries', kind: 'entries', params: {} },
   { id: 'organize', icon: '🗂️', label: 'Categories & Folders', kind: 'organize' },
   { sep: 'Lore' },
@@ -183,6 +187,7 @@ const NAV = [
   { id: 'templates', icon: '📐', label: 'Templates', kind: 'templates' },
   { id: 'assets', icon: '🖼️', label: 'Assets', kind: 'assets' },
   { id: 'import', icon: '📥', label: 'Import', kind: 'import' },
+  { id: 'consistency', icon: '🔍', label: 'Consistency Check', kind: 'consistency' },
   { id: 'favorites', icon: '⭐', label: 'Favorites', kind: 'entries', params: { favorite: '1' } },
   { id: 'recent', icon: '🕘', label: 'Recent', kind: 'entries', params: { sort: 'updated', order: 'desc' } },
   { sep: 'AI' },
@@ -225,8 +230,9 @@ function buildShell() {
   const quick = h('button', { class: 'btn', title: 'New entry (Ctrl+N or Alt+N)', onclick: (e) => menu(e.currentTarget, [
     { icon: '📜', label: 'New entry…', onClick: () => app.newEntry() },
     { icon: '📐', label: 'New entry from template…', onClick: () => app.newEntry({ pickTemplate: true }) },
-    '-', ...S.types.slice(0, 9).map((t) => ({ icon: t.icon, label: `New ${t.label.toLowerCase()}`, onClick: () => app.newEntry({ type: t.key }) })),
+    '-', ...S.types.filter((t) => t.key !== 'note').slice(0, 9).map((t) => ({ icon: t.icon, label: `New ${t.label.toLowerCase()}`, onClick: () => app.newEntry({ type: t.key }) })),
   ]) }, '＋ New');
+  const captureBtn = h('button', { class: 'btn', title: 'Quick note: jot something down, sort it later (Alt+Q)', onclick: () => app.quickCapture() }, '📝 Note');
   const worldBtn = h('button', { class: 'btn', title: 'Switch world', onclick: (e) => menu(e.currentTarget, [{ icon: '🌍', label: S.world.name, disabled: true }, '-', { icon: '🔁', label: 'Switch or manage worlds…', onClick: leaveWorld }]) }, `🌍 ${S.world.name} ▾`);
   const undo = h('button', { class: 'btn icon', title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: () => app.activeTab()?.instance?.undo?.() }, '↶');
   const redo = h('button', { class: 'btn icon', title: 'Redo (Ctrl+Y)', 'aria-label': 'Redo', onclick: () => app.activeTab()?.instance?.redo?.() }, '↷');
@@ -242,7 +248,7 @@ function buildShell() {
   const inspector = h('aside', { class: 'inspector', 'aria-label': 'Inspector' }, h('div', { class: 'resizer', onmousedown: (e) => startResize(e, 'inspectorWidth', -1) }));
   const bodyEl = h('div', { class: 'body' }, sidebar, h('div', { class: 'workspace' }, tabs, viewsEl), inspector);
   const el = h('div', { id: 'app' },
-    h('header', { class: 'topbar' }, sideToggle, h('span', { class: 'brand display' }, 'MYTHOS'), worldBtn, h('div', { class: 'search' }, search), quick, undo, redo, h('div', { class: 'grow' }), status, palBtn, focusBtn, inspToggle, settingsBtn),
+    h('header', { class: 'topbar' }, sideToggle, h('span', { class: 'brand display' }, 'MYTHOS'), worldBtn, h('div', { class: 'search' }, search), quick, captureBtn, undo, redo, h('div', { class: 'grow' }), status, palBtn, focusBtn, inspToggle, settingsBtn),
     bodyEl);
   wireSearch(search);
   S.shell = { el, tabs, views: viewsEl, inspector, sidebarList: sideList, status, search };
@@ -342,6 +348,7 @@ function wireSearch(input) {
 function registerCoreCommands() {
   const add = (id, title, keys, run, extra = {}) => registerCommand({ id, title, keys, run, ...extra });
   add('entry.new', 'New entry', ['Ctrl+N', 'Alt+N'], (a) => a.newEntry());
+  add('note.capture', 'Quick note (saves to Inbox)', ['Alt+Q'], (a) => a.quickCapture());
   add('entry.newFromTemplate', 'New entry from template', ['Ctrl+Shift+N', 'Alt+Shift+N'], (a) => a.newEntry({ pickTemplate: true }));
   add('palette.open', 'Command palette', ['Ctrl+K'], (a) => a.openPalette());
   add('search.global', 'Global search', ['Ctrl+Shift+F'], () => { S.shell.search.focus(); S.shell.search.select(); });

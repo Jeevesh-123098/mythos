@@ -340,3 +340,10 @@ body.focus-mode .chat-side { display: none; }
 .import-fields { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) minmax(100px, 1fr); gap: 6px; }
 .import-snippet { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .banner.ok { border-color: var(--ok); }
+
+/* consistency check */
+.issue { display: flex; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); }
+.issue.off { opacity: .55; }
+.issue-chip { padding: 1px 8px; border: 1px solid var(--border); font-size: 13px; }
+.note-banner { margin-bottom: 10px; justify-content: space-between; }
+.capture-dialog textarea { min-height: 160px; }

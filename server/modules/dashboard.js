@@ -6,7 +6,7 @@ export function register(router) {
   router.get('/api/worlds/:wid/dashboard', (ctx) => {
     const db = ctx.db;
     const meta = db.get('SELECT * FROM WorldMetadata');
-    const byType = db.all(`SELECT t.TypeKey AS type, t.Label AS label, t.PluralLabel AS plural, t.Icon AS icon, t.NavGroup AS grp, COUNT(e.EntryId) AS count
+    const byType = db.all(`SELECT t.TypeKey AS type, t.Label AS label, t.PluralLabel AS plural, t.Icon AS icon, CASE WHEN t.TypeKey = 'note' THEN 'inbox' ELSE t.NavGroup END AS grp, COUNT(e.EntryId) AS count
       FROM EntryTypes t LEFT JOIN Entries e ON e.EntryType = t.TypeKey AND e.Status = 'active' GROUP BY t.TypeKey ORDER BY t.SortOrder`);
     const total = db.value("SELECT COUNT(*) FROM Entries WHERE Status = 'active'");
     const compactRows = (sql, ...p) => db.all(sql, ...p).map((r) => ({ id: r.EntryId, title: r.Title, type: r.EntryType, icon: r.Icon, updatedAt: r.UpdatedAt, coverAssetId: r.CoverAssetId }));

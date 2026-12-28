@@ -2,6 +2,9 @@
 
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+- Story import can turn two heading levels into chapters or acts and their scenes. Review the outline, change levels, reorder sections or split text at the cursor before creating the story.
+
 ## [1.6.0]
 ### Added
 - **World Book** (Library → World Book). Compile your entries into one printable book as **Word**, **PDF** or **Markdown**: title page, table of contents, entries grouped by type or as one A–Z list, a fact sheet for each entry (type, category, custom fields, tags), optional relationships and cover images. Choose whole types or individual entries; archived entries are optional and Inbox quick notes are never included. In the PDF, links between entries are clickable and pages are numbered. If Edge/Chrome isn't available for the PDF, a print page opens instead.

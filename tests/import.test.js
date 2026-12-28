@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { startTestServer } from './helpers.js';
+import { moveSection, splitSection } from '../web/js/lib/importOutline.js';
 import { ZipWriter } from '../server/core/zip.js';
 import { parseCsv, htmlToMarkdown, parseText, tableToItems } from '../server/infrastructure/importers.js';
 
@@ -13,6 +14,37 @@ const upload = async (t, W, name, buf, q = {}) => {
   return { status: r.status, data: await r.json() };
 };
 const zipOf = (files) => { const f = path.join(os.tmpdir(), `imp-${Date.now()}-${Math.random()}.zip`); const z = new ZipWriter(f); for (const [n, c] of Object.entries(files)) z.addBuffer(n, Buffer.from(c)); z.close(); const b = fs.readFileSync(f); fs.rmSync(f); return b; };
+
+test('story preview moves whole chapters, reassigns scenes and splits without losing text', () => {
+  const items = parseText('## A\n### First\nHello world\n## B\n### Last\nEnd', { split: 'h2h3' });
+  moveSection(items, 0, 1);
+  assert.deepEqual(items.map(i => i.title), ['B', 'Last', 'A', 'First']);
+  moveSection(items, 3, -1);
+  assert.deepEqual(items.map(i => i.title), ['B', 'Last', 'First', 'A']);
+  assert.equal(splitSection(items, 2, 0, true), false);
+  assert.equal(splitSection(items, 2, 6, true), true);
+  assert.equal(items[2].markdown + items[3].markdown, 'Hello world');
+  assert.equal(items[3].scene, true);
+});
+
+test('story import retains opening prose and saves scenes under their chapters', async () => {
+  const t = await startTestServer();
+  try {
+    const W = '/api/worlds/' + (await t.post('/api/worlds', { name: 'Outline' })).data.id;
+    const text = '# A\nOpening\n## One\nStart\n## Two\nMiddle\n# B\n## Three\nEnd';
+    const { items } = (await upload(t, W, 'book.md', Buffer.from(text), { split: 'h1h2' })).data;
+    assert.deepEqual(items.map(i => i.markdown), ['Opening', 'Start', 'Middle', '', 'End']);
+    const commit = items => t.post(W + '/import/commit', { mode: 'story', story: { title: 'Book' }, items });
+    assert.equal((await commit(items.slice(1))).status, 400);
+    const { storyId, chapters, scenes } = (await commit(items)).data;
+    assert.deepEqual([chapters, scenes], [2, 3]);
+    const saved = (await t.get(W + '/stories/' + storyId)).data.chapters;
+    const byTitle = Object.fromEntries(saved.map(c => [c.title, c]));
+    assert.equal(byTitle.One.parentId, byTitle.A.id);
+    assert.equal(byTitle.Two.parentId, byTitle.A.id);
+    assert.equal(byTitle.Three.parentId, byTitle.B.id);
+  } finally { await t.close(); }
+});
 
 test('parsers: front matter, heading split, CSV quoting, HTML', () => {
   const a = parseText('---\ntitle: Elara\ntags: [queen, north]\ntype: character\n---\n# Elara\n\nSee [[Valdor]].', { name: 'x.md' });

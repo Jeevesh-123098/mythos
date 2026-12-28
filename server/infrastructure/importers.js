@@ -75,6 +75,13 @@ export function parseText(text, { name = 'Untitled', folder = '', split = 'none'
   const { meta, body } = frontMatter(clean(text));
   const fileTitle = meta.title || baseName(name);
   const common = { type: guessType(meta.type, folder, meta.category), category: meta.category || (folder ? folder.split('/').pop() : '') || '', tags: tagList(meta.tags ?? meta.tag), source };
+  if (split === 'h1h2' || split === 'h2h3') {
+    const chapters = parseText(text, { name, folder, source, split: split.slice(0, 2) });
+    return chapters.flatMap((chapter) => {
+      const [opening, ...scenes] = splitByHeading(chapter.markdown, Number(split[3]));
+      return [{ ...chapter, markdown: opening.markdown }, ...scenes.map((part) => ({ ...chapter, ...part, scene: true }))];
+    });
+  }
   const level = { h1: 1, h2: 2, h3: 3 }[split];
   if (!level) {
     let md = body, title = fileTitle;

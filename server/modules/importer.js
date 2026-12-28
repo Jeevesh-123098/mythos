@@ -29,7 +29,7 @@ export function register(router) {
   router.post(`${base}/parse`, (ctx) => {
     const q = ctx.query, db = ctx.db;
     let opts = {};
-    try { opts = { split: ['none', 'h1', 'h2', 'h3'].includes(q.split) ? q.split : 'none', mapping: q.mapping ? JSON.parse(q.mapping) : null, title: q.title }; } catch { throw badRequest('Bad column mapping'); }
+    try { opts = { split: ['none', 'h1', 'h2', 'h3', 'h1h2', 'h2h3'].includes(q.split) ? q.split : 'none', mapping: q.mapping ? JSON.parse(q.mapping) : null, title: q.title }; } catch { throw badRequest('Bad column mapping'); }
     let file;
     if (ctx.raw && ctx.raw.length) file = { name: requireString(q.name || '', 'File name', { max: 300 }), buffer: ctx.raw };
     else if (typeof ctx.body?.text === 'string' && ctx.body.text.trim()) file = { name: 'pasted', text: ctx.body.text };
@@ -64,16 +64,22 @@ export function register(router) {
       const st = b.story || {};
       const type = ['story', 'novel', 'script'].includes(st.type) ? st.type : 'novel';
       const sid = newId(), now = nowIso();
-      const chapters = db.tx(() => {
+      let parentId = null, chapters = 0, scenes = 0;
+      db.tx(() => {
         db.run('INSERT INTO Stories (StoryId, Title, StoryType, Synopsis, Author, WordGoal, CreatedAt, UpdatedAt) VALUES (?,?,?,?,?,?,?,?)', sid, requireString(st.title, 'Story title', { max: 300 }), type, st.synopsis || '', st.author || '', null, now, now);
-        return items.map((it, i) => {
-          const cid = addChapter(db, sid, null, String(it.title || '').trim().slice(0, 300) || (type === 'script' ? `Act ${i + 1}` : `Chapter ${i + 1}`));
+        items.forEach((it) => {
+          const scene = it.scene === true;
+          if (scene && !parentId) throw badRequest('A scene needs a preceding chapter or act');
+          if (scene) scenes++;
+          else chapters++;
+          const fallback = scene ? `Scene ${scenes}` : `${type === 'script' ? 'Act' : 'Chapter'} ${chapters}`;
+          const cid = addChapter(db, sid, scene ? parentId : null, String(it.title || '').trim().slice(0, 300) || fallback);
+          if (!scene) parentId = cid;
           const r = relink(String(it.markdown || ''), existing); unresolvedTotal.n += r.unresolved;
           saveChapterDocument(db, cid, r.markdown);
-          return cid;
         });
       });
-      return { mode: 'story', storyId: sid, chapters: chapters.length, unresolvedLinks: unresolvedTotal.n };
+      return { mode: 'story', storyId: sid, chapters, scenes, unresolvedLinks: unresolvedTotal.n };
     }
 
     const defaultType = b.defaultType && db.get('SELECT 1 FROM EntryTypes WHERE TypeKey = ?', b.defaultType) ? b.defaultType : db.value('SELECT TypeKey FROM EntryTypes ORDER BY SortOrder LIMIT 1');

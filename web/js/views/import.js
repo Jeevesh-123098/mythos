@@ -1,3 +1,4 @@
+import { groupEnd, moveSection, splitSection } from '../lib/importOutline.js';
 import { h, clear, debounce } from '../lib/dom.js';
 import { toast } from '../lib/dialogs.js';
 import { registerView } from '../registry.js';
@@ -86,13 +87,17 @@ export default registerView({
       clear(optionsBox);
       if (!S.sources.length) return;
       const modeRow = h('div', { class: 'row', style: { gap: '16px', flexWrap: 'wrap' } },
-        ...[['entries', 'Import as entries'], ['story', 'Import as a story']].map(([v, l]) => h('label', { class: 'row', style: { gap: '6px' } }, h('input', { type: 'radio', name: 'imode', style: { width: 'auto', minHeight: 0 }, checked: S.mode === v, onchange: () => { S.mode = v; drawOptions(); drawPreview(); } }), l)));
+        ...[['entries', 'Import as entries'], ['story', 'Import as a story']].map(([v, l]) => h('label', { class: 'row', style: { gap: '6px' } }, h('input', { type: 'radio', name: 'imode', style: { width: 'auto', minHeight: 0 }, checked: S.mode === v, onchange: () => { S.mode = v;
+          if (v === 'entries' && ['h1h2', 'h2h3'].includes(S.split)) { S.split = S.split.slice(0, 2); reparse(); return; }
+          drawOptions(); drawPreview(); } }), l)));
       const grid = h('div', { class: 'import-opts' },
-        lbl('How to cut documents up', sel(S.split, SPLITS, (v) => { S.split = v; reparseSoon(); }, 'Split documents')),
+        lbl('How to cut documents up', sel(S.split, S.mode === 'story' ? [...SPLITS,
+          ['h1h2', 'Chapters H1 / scenes H2'], ['h2h3', 'Chapters H2 / scenes H3']] : SPLITS,
+          (v) => { S.split = v; reparse(); }, 'Split documents')),
         S.mode === 'entries' ? lbl('Entry type when it can’t be worked out', sel(S.defaultType, app.types.map((t) => [t.key, `${t.icon} ${t.label}`]), (v) => { S.defaultType = v; drawPreview(); }, 'Default entry type')) : null,
         S.mode === 'entries' ? lbl('If a title already exists', sel(S.onDuplicate, [['skip', 'Skip it'], ['rename', 'Import with “(2)” added'], ['add', 'Import anyway']], (v) => { S.onDuplicate = v; }, 'Duplicates')) : null,
         S.mode === 'story' ? lbl('Story title', h('input', { value: S.storyTitle, 'aria-label': 'Story title', oninput: (e) => { S.storyTitle = e.target.value; } })) : null,
-        S.mode === 'story' ? lbl('Kind', sel(S.storyType, [['novel', 'Novel'], ['story', 'Short story'], ['script', 'Script']], (v) => { S.storyType = v; }, 'Story kind')) : null);
+        S.mode === 'story' ? lbl('Kind', sel(S.storyType, [['novel', 'Novel'], ['story', 'Short story'], ['script', 'Script']], (v) => { S.storyType = v; drawPreview(); }, 'Story kind')) : null);
       optionsBox.append(h('h3', { style: { marginBottom: 0 } }, 'Options'), modeRow, grid);
       if (S.table) {
         const cols = S.table.columns, m = S.mapping || {};
@@ -103,6 +108,9 @@ export default registerView({
     }
 
     const words = (s) => (String(s).match(/\S+/g) || []).length;
+    function outlineCount(chapters, scenes, type) {
+      return `${chapters} ${type === 'script' ? 'act' : 'chapter'}${chapters === 1 ? '' : 's'}, ${scenes} scene${scenes === 1 ? '' : 's'}`;
+    }
     function drawPreview() {
       clear(previewBox);
       if (S.busy) { previewBox.append(h('p', { class: 'muted', 'aria-live': 'polite' }, 'Reading…')); return; }
@@ -112,7 +120,17 @@ export default registerView({
       const included = () => S.items.filter((i) => i.include);
       const count = h('span', { class: 'muted', 'aria-live': 'polite' });
       const importBtn = h('button', { class: 'btn primary', onclick: commit }, 'Import');
-      const updateCount = () => { const n = included().length; count.textContent = `${n} of ${S.items.length} selected`; importBtn.textContent = S.mode === 'story' ? `Create story with ${n} chapter${n === 1 ? '' : 's'}` : `Import ${n} entr${n === 1 ? 'y' : 'ies'}`; importBtn.disabled = !n || S.committing; };
+      const storyMode = S.mode === 'story';
+      const top = S.storyType === 'script' ? 'Act' : 'Chapter';
+      const updateCount = () => {
+        const selected = included(), n = selected.length;
+        const scenes = selected.filter((i) => i.scene).length;
+        count.textContent = storyMode ? outlineCount(n - scenes, scenes, S.storyType) : `${n} of ${S.items.length} selected`;
+        importBtn.textContent = storyMode ? 'Create story' : `Import ${n} entr${n === 1 ? 'y' : 'ies'}`;
+        importBtn.disabled = !n || S.committing;
+      };
+      if (storyMode) previewBox.append(h('p', { class: 'muted' },
+        `Each scene belongs to the ${top.toLowerCase()} above it. Moving a group keeps its scenes together. Changing files or split options resets the preview.`));
       const dups = S.items.filter((i) => i.duplicate).length;
       previewBox.append(h('h3', { style: { marginBottom: 0 } }, 'Review'),
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
@@ -122,12 +140,47 @@ export default registerView({
       S.items.forEach((it, idx) => {
         const row = h('div', { class: `import-row${it.include ? '' : ' off'}` });
         const title = h('input', { value: it.title, 'aria-label': 'Title', oninput: (e) => { it.title = e.target.value; } });
-        const check = h('input', { type: 'checkbox', checked: it.include, 'aria-label': `Include ${it.title}`, style: { width: 'auto', minHeight: 0 }, onchange: (e) => { it.include = e.target.checked; row.classList.toggle('off', !it.include); updateCount(); } });
+        const check = h('input', { type: 'checkbox', checked: it.include, 'aria-label': `Include ${it.title}`, style: { width: 'auto', minHeight: 0 }, onchange: (e) => {
+          it.include = e.target.checked;
+          if (storyMode) {
+            if (!it.scene) for (let j = idx + 1; S.items[j]?.scene; j++) S.items[j].include = it.include;
+            drawPreview(); return;
+          }
+          row.classList.toggle('off', !it.include); updateCount();
+        } });
         const snippet = h('div', { class: 'muted import-snippet' }, `${words(it.markdown)} words · ${it.markdown.replace(/[#*>\[\]|_`-]/g, '').replace(/\s+/g, ' ').slice(0, 110) || '(empty)'}`);
         if (S.mode === 'story') {
-          row.append(check, h('div', { class: 'stack', style: { gap: '2px', flex: 1 } }, title, snippet),
-            h('button', { class: 'btn ghost', 'aria-label': 'Move up', disabled: idx === 0, onclick: () => { [S.items[idx - 1], S.items[idx]] = [S.items[idx], S.items[idx - 1]]; drawPreview(); } }, '↑'),
-            h('button', { class: 'btn ghost', 'aria-label': 'Move down', disabled: idx === S.items.length - 1, onclick: () => { [S.items[idx + 1], S.items[idx]] = [S.items[idx], S.items[idx + 1]]; drawPreview(); } }, '↓'));
+          if (it.scene) row.style.marginLeft = '32px';
+          const role = sel(it.scene ? 'scene' : 'top', [['top', top], ['scene', 'Scene']], (v) => {
+            it.scene = v === 'scene'; drawPreview();
+          }, 'Outline level');
+          role.disabled = idx === 0;
+          role.style.width = 'auto';
+          title.placeholder = `Untitled ${it.scene ? 'scene' : top.toLowerCase()}`;
+          const move = (dir, disabled) => h('button', { class: 'btn ghost', disabled,
+            'aria-label': dir < 0 ? 'Move up' : 'Move down',
+            onclick: () => { moveSection(S.items, idx, dir); drawPreview(); } }, dir < 0 ? '↑' : '↓');
+          const details = h('details', {}, h('summary', {}, 'Split text'));
+          const wrap = h('button', { class: 'btn ghost', style: { alignSelf: 'flex-start' }, onclick: () => {
+            it.scene = true;
+            S.items.splice(idx, 0, { title: '', markdown: '', include: true, scene: false });
+            drawPreview();
+          } }, `Make this a scene in a new ${top.toLowerCase()}`);
+          details.ontoggle = () => {
+            if (!details.open || details.childElementCount > 1) return;
+            const text = h('textarea', { rows: 8, 'aria-label': 'Split position', value: it.markdown });
+            text.readOnly = true;
+            const split = (scene) => h('button', { class: 'btn', onclick: () => {
+              if (!splitSection(S.items, idx, text.selectionStart, scene)) return toast('Place the cursor inside the text', 'error');
+              drawPreview();
+            } }, `Start ${scene ? 'scene' : top.toLowerCase()} here`);
+            details.append(h('p', { class: 'muted' }, 'Place the cursor where the new section should begin.'), text, split(false), split(true));
+          };
+          row.append(check, h('div', { class: 'stack', style: { gap: '4px', flex: 1, minWidth: 0 } },
+            h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } }, role, title,
+              move(-1, idx === 0 || (it.scene && idx === 1)),
+              move(1, (it.scene ? idx + 1 : groupEnd(S.items, idx)) === S.items.length)),
+            snippet, wrap, details));
         } else {
           const typeSel = h('select', { 'aria-label': 'Entry type', onchange: (e) => { it.type = e.target.value || null; drawPreview(); } }, h('option', { value: '' }, `Default (${typeOf(S.defaultType)?.label || ''})`), ...app.types.map((t) => h('option', { value: t.key, selected: it.type === t.key }, `${t.icon} ${t.label}`)));
           const effType = typeOf(it.type || S.defaultType);
@@ -146,7 +199,14 @@ export default registerView({
     }
 
     async function commit() {
-      const chosen = S.items.filter((i) => i.include).map((i) => ({ title: i.title, markdown: i.markdown, type: i.type, categoryId: i.categoryId, tags: i.tags }));
+      if (S.mode === 'story') {
+        let includedParent = false;
+        for (const item of S.items) {
+          if (!item.scene) includedParent = item.include;
+          else if (item.include && !includedParent) return toast('Select the parent chapter or act for each included scene', 'error');
+        }
+      }
+      const chosen = S.items.filter((i) => i.include).map((i) => ({ scene: S.mode === 'story' && !!i.scene, title: i.title, markdown: i.markdown, type: i.type, categoryId: i.categoryId, tags: i.tags }));
       if (!chosen.length) return;
       if (S.mode === 'story' && !S.storyTitle.trim()) { toast('Give the story a title', 'error'); return; }
       S.committing = true; drawPreview();
@@ -161,7 +221,7 @@ export default registerView({
       clear(resultBox);
       const r = S.result; if (!r) return;
       const lines = [];
-      if (r.mode === 'story') lines.push(`Created the story with ${r.chapters} chapter${r.chapters === 1 ? '' : 's'}.`);
+      if (r.mode === 'story') lines.push(`Created the story with ${outlineCount(r.chapters, r.scenes, S.storyType)}.`);
       else lines.push(`Imported ${r.created} entr${r.created === 1 ? 'y' : 'ies'}.`);
       if (r.skipped?.length) lines.push(`${r.skipped.length} skipped (${[...new Set(r.skipped.map((s) => s.reason))].join(', ')}): ${r.skipped.slice(0, 5).map((s) => s.title).join(', ')}${r.skipped.length > 5 ? '…' : ''}`);
       if (r.unresolvedLinks) lines.push(`${r.unresolvedLinks} [[link]]${r.unresolvedLinks === 1 ? '' : 's'} had no matching entry and ${r.unresolvedLinks === 1 ? 'was' : 'were'} left as written.`);

@@ -35,6 +35,9 @@ On Windows you can also install Node.js, then just double-click `start.bat`. Myt
 | `MYTHOS_PORT` | port (default 4747) |
 | `MYTHOS_NO_OPEN=1` | don't open a window automatically |
 
+## MCP integration
+Connect an AI client to browse and edit lore, relationships and manuscripts. See the [MCP setup guide](MCP.md) for single-world access and the optional sample world.
+
 ## Development
 ```
 npm test             # integration tests, ~10 s, no install step
@@ -44,7 +47,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout and conventions, [
 Each world is a folder containing a SQLite database (`world.db`), so your data is yours: back it up like any folder. Schema upgrades are automatic and take a backup first.
 
 ## Privacy
-Nothing leaves your computer unless you set up the AI features, and then only to the endpoint you configure. Your AI key is stored unencrypted in the local settings database.
+Built-in AI sends context to the endpoint you configure. Your AI key is stored unencrypted in the local settings database. If you connect an external MCP client, it can independently share world data with its model provider.
 
 ## License
 [MIT](LICENSE)

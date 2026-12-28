@@ -3,6 +3,7 @@
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Local MCP server for lore, relationships and stories, with optional single-world access and a sample world, The Borrowed Rooms.
 - Story import can turn two heading levels into chapters or acts and their scenes. Review the outline, change levels, reorder sections or split text at the cursor before creating the story.
 
 ## [1.6.0]

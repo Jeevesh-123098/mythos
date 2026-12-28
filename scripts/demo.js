@@ -131,15 +131,12 @@ try {
     synopsis: 'A tide clerk visits her mother on the morning the town sank.', items });
   assert.equal(story.unresolvedLinks, 0);
   const outline = await run('get_story', { id: story.storyId });
-  assert.equal(outline.chapters.length, items.length);
-  for (const item of items) {
-    const chapter = outline.chapters.find(c => c.title === item.title);
-    assert.equal(!!chapter.parentId, !!item.scene);
-    const { document } = await run('get_chapter', { id: chapter.id });
-    assert.equal(document.markdown.replace(/\|[\da-f-]{36}\]\]/gi, ']]'), item.markdown);
-  }
+  assert.equal(outline.chapters.length, 1);
+  const { document } = await run('get_chapter', { id: outline.chapters[0].id });
+  const prose = document.markdown.replace(/\|[\da-f-]{36}\]\]/gi, ']]');
+  for (const item of items) assert.ok(prose.includes(item.markdown));
   let edges = 0;
   for (const entryId of result.ids) edges += (await run('relationships', { entryId })).items.length;
   assert.equal(edges, ties.length * 2);
-  console.log('Verified', result.created, 'entries,', edges / 2, 'relationships,', story.chapters, 'chapters and', story.scenes, 'scenes.');
+  console.log('Verified', result.created, 'entries,', edges / 2, 'relationships and one short story.');
 } finally { await client.close(); }

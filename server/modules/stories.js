@@ -14,7 +14,7 @@ const titleMapFor = (db, md) => new Map([...summaries(db, extractLinkIds(md))].f
 function requireStory(db, id) { const s = db.get('SELECT * FROM Stories WHERE StoryId = ?', id); if (!s) throw notFound('Story'); return s; }
 function requireChapter(db, id) { const c = db.get('SELECT * FROM StoryChapters WHERE ChapterId = ?', id); if (!c) throw notFound('Chapter'); return c; }
 
-const storyOut = (s, extra = {}) => ({ id: s.StoryId, title: s.Title, type: s.StoryType, synopsis: s.Synopsis, author: s.Author, wordGoal: s.WordGoal, coverAssetId: s.CoverAssetId, createdAt: s.CreatedAt, updatedAt: s.UpdatedAt, ...extra });
+const storyOut = (s, extra = {}) => ({ id: s.StoryId, title: s.Title, type: s.StoryType, volumes: !!s.UseVolumes, synopsis: s.Synopsis, author: s.Author, wordGoal: s.WordGoal, coverAssetId: s.CoverAssetId, createdAt: s.CreatedAt, updatedAt: s.UpdatedAt, ...extra });
 const chapterOut = (c) => ({ id: c.ChapterId, storyId: c.StoryId, parentId: c.ParentChapterId, title: c.Title, order: c.SortOrder, status: c.Status, notes: c.Notes, plan: JSON.parse(c.PlanJson), wordCount: c.WordCount, updatedAt: c.UpdatedAt });
 
 function parsePlan(input) {
@@ -74,7 +74,10 @@ function deleteChapterTree(db, id) {
 }
 
 export function addChapter(db, sid, parentId, title) {
-  if (parentId) { const par = requireChapter(db, parentId); if (par.StoryId !== sid || par.ParentChapterId) throw badRequest('Scenes can only be placed under a top-level act or chapter'); }
+  const story = requireStory(db, sid);
+  if (story.StoryType === 'story' && (parentId || db.get('SELECT 1 FROM StoryChapters WHERE StoryId=?', sid))) throw badRequest('A short story has one document');
+  if (parentId && story.StoryType === 'novel' && !story.UseVolumes) throw badRequest('Choose volumes to nest chapters');
+  if (parentId) { const par = requireChapter(db, parentId); if (par.StoryId !== sid || par.ParentChapterId) throw badRequest('Choose a top-level parent from this manuscript'); }
   const id = newId(), now = nowIso();
   const order = (db.value('SELECT MAX(SortOrder) FROM StoryChapters WHERE StoryId = ? AND ParentChapterId IS ?', sid, parentId ?? null) ?? -1) + 1;
   db.run('INSERT INTO StoryChapters (ChapterId, StoryId, ParentChapterId, Title, SortOrder, DocumentJson, MarkdownCache, CreatedAt, UpdatedAt) VALUES (?,?,?,?,?,?,?,?,?)', id, sid, parentId ?? null, title, order, makeDocumentJson(''), '', now, now);
@@ -95,7 +98,13 @@ export function register(router) {
     if (goal != null && !(goal > 0)) throw badRequest('Word goal must be a positive number');
     db.tx(() => {
       db.run('INSERT INTO Stories (StoryId, Title, StoryType, Synopsis, Author, WordGoal, CreatedAt, UpdatedAt) VALUES (?,?,?,?,?,?,?,?)', id, requireString(b.title, 'Title', { max: 300 }), type, b.synopsis || '', b.author || '', goal, now, now);
-      if (b.firstChapter !== false) addChapter(db, id, null, type === 'script' ? 'Act 1' : 'Chapter 1');
+      const volumes = type === 'novel' && b.volumes === true;
+      if (volumes) db.run('UPDATE Stories SET UseVolumes=1 WHERE StoryId=?', id);
+      if (type === 'story') addChapter(db, id, null, b.title.trim());
+      else if (b.firstChapter !== false) {
+        const first = addChapter(db, id, null, volumes ? 'Volume 1' : type === 'script' ? 'Act 1' : 'Chapter 1');
+        if (volumes) addChapter(db, id, first, 'Chapter 1');
+      }
     });
     return { id };
   });
@@ -109,10 +118,28 @@ export function register(router) {
     if ('title' in b) { sets.push('Title=?'); p.push(requireString(b.title, 'Title', { max: 300 })); }
     if ('synopsis' in b) { sets.push('Synopsis=?'); p.push(String(b.synopsis ?? '')); }
     if ('author' in b) { sets.push('Author=?'); p.push(String(b.author ?? '')); }
-    if ('type' in b) { if (!TYPES.includes(b.type)) throw badRequest('Unknown story type'); sets.push('StoryType=?'); p.push(b.type); }
+    const type = b.type ?? s.StoryType;
+    if (!TYPES.includes(type)) throw badRequest('Unknown story type');
+    const nested = db.get('SELECT 1 FROM StoryChapters WHERE StoryId=? AND ParentChapterId IS NOT NULL', s.StoryId);
+    const volumes = type === 'novel' && (b.volumes ?? (s.UseVolumes || !!nested));
+    if (type === 'story' && totals(db, s.StoryId).chapters !== 1) throw badRequest('Only a single document can become a short story');
+    if (type === 'novel' && !volumes && nested && !b.flatten) throw badRequest('Confirm flattening the manuscript first');
+    sets.push('StoryType=?', 'UseVolumes=?'); p.push(type, volumes ? 1 : 0);
     if ('wordGoal' in b) { const g = b.wordGoal ? Number(b.wordGoal) : null; if (g != null && !(g > 0)) throw badRequest('Word goal must be a positive number'); sets.push('WordGoal=?'); p.push(g); }
     if ('coverAssetId' in b) { if (b.coverAssetId && !db.get('SELECT 1 FROM Assets WHERE AssetId=?', b.coverAssetId)) throw notFound('Asset'); sets.push('CoverAssetId=?'); p.push(b.coverAssetId || null); }
-    if (sets.length) db.run(`UPDATE Stories SET ${sets.join(',')}, UpdatedAt=? WHERE StoryId=?`, ...p, nowIso(), s.StoryId);
+    db.tx(() => {
+      db.run(`UPDATE Stories SET ${sets.join(',')}, UpdatedAt=? WHERE StoryId=?`, ...p, nowIso(), s.StoryId);
+      if (type === 'story') db.run('UPDATE StoryChapters SET Title=? WHERE StoryId=?', b.title?.trim() || s.Title, s.StoryId);
+      if (type === 'novel' && !volumes && nested) {
+        const rows = db.all('SELECT ChapterId, ParentChapterId FROM StoryChapters WHERE StoryId=? ORDER BY SortOrder, CreatedAt, rowid', s.StoryId);
+        const ordered = rows.filter(r => !r.ParentChapterId).flatMap(p => [p, ...rows.filter(r => r.ParentChapterId === p.ChapterId)]);
+        ordered.forEach((r, i) => db.run('UPDATE StoryChapters SET ParentChapterId=NULL, SortOrder=? WHERE ChapterId=?', i, r.ChapterId));
+      }
+      if (volumes && !s.UseVolumes && !nested) {
+        const volume = addChapter(db, s.StoryId, null, 'Volume 1');
+        db.run('UPDATE StoryChapters SET ParentChapterId=? WHERE StoryId=? AND ChapterId<>?', volume, s.StoryId, volume);
+      }
+    });
     return { story: storyOut(requireStory(db, s.StoryId), totals(db, s.StoryId)) };
   });
   router.delete(`${base}/stories/:sid`, (ctx) => {
@@ -133,13 +160,15 @@ export function register(router) {
   router.post(`${base}/stories/:sid/chapters/reorder`, (ctx) => {
     const db = ctx.db, s = requireStory(db, ctx.params.sid), list = ctx.body.order;
     if (!Array.isArray(list)) throw badRequest('order must be a list');
+    if (s.StoryType === 'story') throw badRequest('A short story has one document');
+    if (s.StoryType === 'novel' && !s.UseVolumes && list.some(x => x?.parentId)) throw badRequest('Chapters cannot be nested without volumes');
     const known = new Map(db.all('SELECT ChapterId, ParentChapterId FROM StoryChapters WHERE StoryId = ?', s.StoryId).map((c) => [c.ChapterId, c]));
     if (list.some(x => !x?.id)) throw badRequest('Invalid chapter order');
     const parents = new Map(list.map((x) => [x.id, x.parentId || null]));
     if (parents.size !== list.length || parents.size !== known.size) throw badRequest('Include every chapter and scene exactly once');
     for (const x of list) {
       if (!known.has(x.id)) throw notFound('Chapter');
-      if (x.parentId && (!known.has(x.parentId) || parents.get(x.parentId))) throw badRequest('Scenes can only be placed under a top-level act or chapter');
+      if (x.parentId && (!known.has(x.parentId) || parents.get(x.parentId))) throw badRequest('Choose a top-level parent from this manuscript');
       if (x.parentId === x.id) throw badRequest('A chapter cannot contain itself');
     }
     const counters = new Map();
@@ -156,12 +185,14 @@ export function register(router) {
     if ('title' in b) { sets.push('Title=?'); p.push(requireString(b.title, 'Title', { max: 300 })); }
     if ('status' in b) { if (!STATUSES.includes(b.status)) throw badRequest('Invalid status'); sets.push('Status=?'); p.push(b.status); }
     if ('notes' in b) { sets.push('Notes=?'); p.push(String(b.notes ?? '')); }
+    if ('title' in b && requireStory(db, c.StoryId).StoryType === 'story') throw badRequest('Rename the short story in story details');
     if ('plan' in b) { sets.push('PlanJson=?'); p.push(parsePlan(b.plan)); }
     if (sets.length) db.run(`UPDATE StoryChapters SET ${sets.join(',')}, UpdatedAt=? WHERE ChapterId=?`, ...p, nowIso(), c.ChapterId);
     return { chapter: chapterOut(requireChapter(db, c.ChapterId)) };
   });
   router.delete(`${base}/chapters/:cid`, (ctx) => {
     const db = ctx.db, c = requireChapter(db, ctx.params.cid);
+    if (requireStory(db, c.StoryId).StoryType === 'story') throw badRequest('Delete the whole short story instead');
     db.tx(() => { deleteChapterTree(db, c.ChapterId); db.run('UPDATE Stories SET UpdatedAt=? WHERE StoryId=?', nowIso(), c.StoryId); });
     return { deleted: true };
   });

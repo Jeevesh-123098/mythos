@@ -52,7 +52,7 @@ worldTool('list_entries', 'Browse lore by optional title substring q and type.',
 worldTool('search', 'Full-text lore search.', { q: str }, ({ q }, api) => api.get('search', { q }));
 for (const [name, path, description] of [
   ['entry', 'entries', 'Read lore, linked entries and document version.'],
-  ['story', 'stories', 'Read the outline. Use parentId and order to group scenes.'],
+  ['story', 'stories', 'Read the outline. Use parentId and order for nested sections. A short story has one document.'],
   ['chapter', 'chapters', 'Read a chapter or scene and its version.'],
 ]) worldTool('get_' + name, description, { id }, (a, api) => api.get(path + '/' + a.id));
 worldTool('list_stories', 'List stories and IDs.', {}, (_, api) => api.get('stories'));
@@ -63,11 +63,11 @@ worldTool('create_entries', 'Create lore together. Resolves [[Title]] across the
   { items: batch(entry) }, ({ items }, api) => api.post('import/commit', { mode: 'entries', items }), true);
 worldTool('create_relationship', 'Connect two entries using a relationship type ID.',
   { sourceId: id, targetId: id, typeId: id, description: str }, ({ worldId, ...body }, api) => api.post('relationships', body), true, ['sourceId', 'targetId', 'typeId']);
-const section = object({ title: str, markdown: str, scene: { type: 'boolean' } }, ['title', 'markdown']);
-worldTool('create_story', 'Create a manuscript in order. scene=true nests under the preceding chapter or act. Resolves [[Title]] links.',
-  { title: str, type: choice('novel', 'story', 'script'), synopsis: str, author: str, items: batch(section) },
-  ({ worldId, items, ...story }, api) => api.post('import/commit', { mode: 'story', story, items }), true, ['title', 'type', 'items']);
-worldTool('add_chapter', 'Append an empty chapter or act. Set parentId to add a scene. Then use save_chapter.',
+const section = object({ title: str, markdown: str, nested: { type: 'boolean' }, scene: { type: 'boolean' } }, ['title', 'markdown']);
+worldTool('create_story', 'Create a manuscript in order. Short stories combine into one document. For novels choose volumes=true and nested=true on chapters under each volume, or omit both for flat chapters. Scripts use scene=true under acts. Resolves [[Title]] links.',
+  { title: str, type: choice('novel', 'story', 'script'), volumes: { type: 'boolean' }, synopsis: str, author: str, items: batch(section) },
+  ({ worldId, items, ...story }, api) => api.post('import/commit', { mode: 'story', story, items: items.map(it => ({ ...it, scene: it.nested ?? it.scene })) }), true, ['title', 'type', 'items']);
+worldTool('add_chapter', 'Append to a novel or script. Set parentId for a chapter within a volume or a scene within an act. Then use save_chapter.',
   { storyId: id, title: str, parentId: id }, ({ storyId, title, parentId }, api) => api.post('stories/' + storyId + '/chapters', { title, parentId }), true, ['storyId', 'title']);
 for (const [name, path] of [['entry', 'entries'], ['chapter', 'chapters']]) {
   worldTool('save_' + name, 'Replace the entire Markdown body after reading it. Supply the current document version. Preserve [[Title|UUID]] links.',

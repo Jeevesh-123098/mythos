@@ -1,3 +1,4 @@
+import { kinds, kindKey, kindData, structure } from '../lib/storyKinds.js';
 import { storyBoard } from './parts/storyBoard.js';
 import { moveCard } from '../lib/storyPlan.js';
 import { h, clear, debounce, fmtDateTime } from '../lib/dom.js';
@@ -15,7 +16,7 @@ const fmt = (n) => Number(n || 0).toLocaleString();
 
 const storyFields = (s = {}) => [
   { name: 'title', label: 'Title', value: s.title || '', required: true },
-  { name: 'type', label: 'Kind of story', type: 'select', value: s.type || 'novel', options: Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label })) },
+  { name: 'type', label: 'Kind of story', type: 'select', value: kindKey(s) || 'novel', options: Object.entries(kinds).map(([value, { label }]) => ({ value, label })) },
   { name: 'author', label: 'Author (shown on exports)', value: s.author || '' },
   { name: 'synopsis', label: 'Synopsis', type: 'textarea', value: s.synopsis || '' },
   { name: 'wordGoal', label: 'Word goal (optional)', type: 'number', value: s.wordGoal || '', placeholder: 'e.g. 80000' },
@@ -33,7 +34,7 @@ registerView({
         h('div', { class: 'row spread', style: { marginBottom: '14px' } }, h('h2', { style: { margin: 0 } }, '📖 Stories'), h('button', { class: 'btn primary', onclick: create }, '＋ New story')),
         items.length ? h('div', { class: 'cards' }, items.map((s) => h('button', { class: 'card story-card', onclick: () => app.openTab('story', { id: s.id }, { title: s.title }) },
           h('div', { class: 'row' }, h('span', { style: { fontSize: '22px' } }, TYPE_ICON[s.type]), h('strong', {}, s.title)),
-          h('div', { class: 'muted' }, `${TYPE_LABEL[s.type]} · ${s.chapters} ${s.type === 'script' ? 'acts & scenes' : 'chapters'} · ${fmt(s.words)} words`),
+          h('div', { class: 'muted' }, `${kinds[kindKey(s)].label} · ${fmt(s.words)} words`),
           s.wordGoal && h('div', { class: 'progress', title: `${fmt(s.words)} of ${fmt(s.wordGoal)} words` }, h('div', { style: { width: `${Math.min(100, (s.words / s.wordGoal) * 100)}%` } })),
           s.synopsis && h('div', { class: 'muted clamp' }, s.synopsis),
           h('div', { class: 'muted' }, `Edited ${fmtDateTime(s.updatedAt)}`)))
@@ -42,7 +43,7 @@ registerView({
     async function create() {
       const v = await formDialog({ title: 'New story', submitLabel: 'Create story', fields: storyFields() });
       if (!v) return;
-      const r = await app.api.post('/stories', { ...v, wordGoal: v.wordGoal || null });
+      const r = await app.api.post('/stories', { ...v, ...kindData(v.type), wordGoal: v.wordGoal || null });
       app.openTab('story', { id: r.id }, { title: v.title });
       draw();
     }
@@ -72,7 +73,8 @@ registerView({
     const tops = () => chapters.filter((c) => !c.parentId).sort((a, b) => a.order - b.order);
     const kids = (id) => chapters.filter((c) => c.parentId === id).sort((a, b) => a.order - b.order);
     const flat = () => tops().flatMap((c) => [c, ...kids(c.id)]);
-    const topWord = isScript() ? 'Act' : 'Chapter', subWord = 'Scene';
+    let { top: topWord, child: subWord } = structure(story);
+    const single = () => story.type === 'story';
 
     const remembered = (k) => { try { return localStorage.getItem(`mythos:panel:${k}`) === '1'; } catch { return false; } };
     const remember = (k, v) => { try { localStorage.setItem(`mythos:panel:${k}`, v ? '1' : ''); } catch { /* ignore */ } };
@@ -82,6 +84,8 @@ registerView({
       return btn;
     }
     function drawOutline() {
+      outline.classList.toggle('hidden', single());
+      if (single()) { clear(outline); return; }
       const total = chapters.reduce((n, c) => n + c.wordCount, 0);
       clear(outline).append(panelToggle(outline, 'story-outline', 'left'),
         h('div', { class: 'story-outline-head' },
@@ -92,7 +96,7 @@ registerView({
         h('div', { class: 'story-outline-list' }, tops().map((c) => h('div', {}, row(c, 0), kids(c.id).map((k) => row(k, 1))))),
         h('div', { class: 'row wrap', style: { padding: '8px' } },
           h('button', { class: 'btn', onclick: () => addChapter(null) }, `＋ ${topWord}`),
-          (isScript() || chapters.length) && h('button', { class: 'btn', onclick: () => addChapter('scene') }, `＋ ${subWord}`)));
+          subWord && chapters.length > 0 && h('button', { class: 'btn', onclick: () => addChapter('child') }, `＋ ${subWord}`)));
     }
     function row(c, depth) {
       const selected = c.id === S.cid;
@@ -111,7 +115,7 @@ registerView({
         '-',
         i > 0 && { icon: '↑', label: 'Move up', onClick: () => swap(c, list[i - 1]) },
         i < list.length - 1 && { icon: '↓', label: 'Move down', onClick: () => swap(c, list[i + 1]) },
-        !c.parentId && !kids(c.id).length && i > 0 && { icon: '⇥', label: `Make this a ${subWord.toLowerCase()} of the previous ${topWord.toLowerCase()}`, onClick: () => indent(c) },
+        subWord && !c.parentId && !kids(c.id).length && i > 0 && { icon: '⇥', label: `Make this a ${subWord.toLowerCase()} of the previous ${topWord.toLowerCase()}`, onClick: () => indent(c) },
         c.parentId && { icon: '⇤', label: `Promote to ${topWord.toLowerCase()}`, onClick: () => outdent(c) },
         '-', { icon: '🗑', label: 'Delete…', danger: true, onClick: () => removeChapter(c) },
       ].filter(Boolean));
@@ -140,7 +144,7 @@ registerView({
     }
     async function addChapter(kind) {
       let parentId = null, title;
-      if (kind === 'scene') {
+      if (kind === 'child') {
         const cur = chapters.find((c) => c.id === S.cid);
         parentId = cur ? (cur.parentId || cur.id) : tops().at(-1)?.id;
         if (!parentId) return addChapter(null);
@@ -153,9 +157,20 @@ registerView({
     async function editDetails() {
       const v = await formDialog({ title: 'Story details', fields: storyFields(story), submitLabel: 'Save' });
       if (!v) return;
-      await app.api.patch(`/stories/${sid}`, { ...v, wordGoal: v.wordGoal || null });
-      const typeChanged = v.type !== story.type; await reloadStory(); app.setTabTitle(tab, story.title);
-      if (typeChanged) toast('Reopen the story to see the script tools.', 'info');
+      try {
+        await S.doc?.flush();
+        if (S.doc?.isDirty()) return;
+        const current = S.cid;
+        const flatten = v.type === 'novel' && chapters.some(c => c.parentId);
+        if (flatten && !await confirmDialog({ title: 'Switch to chapters only?', message: 'Every section, including each volume or act introduction, becomes a separate chapter in reading order. All text and history are kept.', confirmLabel: 'Switch' })) return;
+        await app.api.patch(`/stories/${sid}`, { ...v, flatten, ...kindData(v.type), wordGoal: v.wordGoal || null });
+        await reloadStory();
+        ({ top: topWord, child: subWord } = structure(story));
+        app.setTabTitle(tab, story.title);
+        drawOutline();
+        if (current) { await closeChapter(true); await openChapter(current); }
+        else if (flat().length) await openChapter(flat()[0].id);
+      } catch (e) { toast(e.message, 'error'); }
     }
 
     async function openBoard() {
@@ -204,6 +219,12 @@ registerView({
       const data = await app.api.get(`/chapters/${cid}`);
       const meta = chapters.find((c) => c.id === cid);
       const titleIn = S.titleIn = h('input', { class: 'title-input', type: 'text', value: data.chapter.title, maxLength: 300, 'aria-label': 'Chapter title' });
+      if (single()) {
+        titleIn.readOnly = true;
+        titleIn.setAttribute('aria-label', 'Story title');
+        titleIn.title = 'Edit story details';
+        titleIn.onclick = editDetails;
+      }
       let metaDirty = false;
       const doc = S.doc = createDocEditor({
         app, draftKey: `mythos:draft:${app.world.id}:ch:${cid}`, markdown: data.document.markdown, version: data.document.version,
@@ -263,9 +284,9 @@ registerView({
       const picker = entryPicker({ app, value: null, placeholder: 'Link an entry into the text…', onSelect: (it) => { if (!it || !S.doc) return; S.doc.links().set(it.id, { id: it.id, title: it.title, type: it.type, exists: true }); S.doc.insertAtCursor(linkMarkup(it.title, it.id)); refreshSoon(); } });
       clear(sideBody).append(h('div', { style: { padding: '10px' } },
         h('label', { class: 'field' }, h('span', {}, 'Insert a link to an entry'), picker),
-        h('div', { class: 'row', style: { margin: '10px 0 6px' } }, h('strong', { class: 'grow' }, scopeAll ? 'Entries used in this story' : 'Entries used in this chapter'),
-          h('button', { class: 'btn ghost', onclick: () => { scopeAll = !scopeAll; drawEntries(); } }, scopeAll ? 'This chapter' : 'Whole story')),
-        items.length ? h('div', { class: 'stack', style: { gap: '2px' } }, items.map((it) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); app.openEntry(it.id, { newTab: true }); } }, `${it.icon} ${it.title}`, h('span', { class: 'muted' }, scopeAll ? `  ·  ${it.chapters} chapter${it.chapters > 1 ? 's' : ''}` : ''))))
+        h('div', { class: 'row', style: { margin: '10px 0 6px' } }, h('strong', { class: 'grow' }, single() || scopeAll ? 'Entries used in this story' : 'Entries used in this section'),
+          !single() && h('button', { class: 'btn ghost', onclick: () => { scopeAll = !scopeAll; drawEntries(); } }, scopeAll ? 'This section' : 'Whole story')),
+        items.length ? h('div', { class: 'stack', style: { gap: '2px' } }, items.map((it) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); app.openEntry(it.id, { newTab: true }); } }, `${it.icon} ${it.title}`, h('span', { class: 'muted' }, scopeAll && !single() ? `  ·  ${it.chapters} section${it.chapters > 1 ? 's' : ''}` : ''))))
           : h('div', { class: 'muted' }, 'Nothing linked yet. Type [[ in the text to link characters, places and more.')));
     }
 

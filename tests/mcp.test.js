@@ -22,7 +22,7 @@ test('stdio tools enforce scope, read-only mode, validation and optimistic saves
     await call('save_entry', edit);
     await assert.rejects(call('save_entry', edit), /changed/);
     assert.equal((await call('get_entry', { worldId, id })).document.markdown, edit.markdown);
-    const { storyId } = await call('create_story', { worldId, title: 'Salt', type: 'story', items: [{ title: 'First', markdown: '[[Ash]]' }] });
+    const { storyId } = await call('create_story', { worldId, title: 'Salt', type: 'script', items: [{ title: 'First', markdown: '[[Ash]]' }] });
     const [parent] = (await call('get_story', { worldId, id: storyId })).chapters;
     const scene = await call('add_chapter', { worldId, storyId, parentId: parent.id, title: 'Deck' });
     await call('save_chapter', { worldId, id: scene.id, markdown: 'Rain.', baseVersion: 1 });

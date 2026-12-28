@@ -8,9 +8,10 @@ import * as world003 from './migrations/world-003.js';
 import * as world004 from './migrations/world-004.js';
 import * as world005 from './migrations/world-005.js';
 import * as world006 from './migrations/world-006.js';
+import * as world007 from './migrations/world-007.js';
 import * as global001 from './migrations/global-001.js';
 
-export const WORLD_MIGRATIONS = [world001, world002, world003, world004, world005, world006];
+export const WORLD_MIGRATIONS = [world001, world002, world003, world004, world005, world006, world007];
 export const GLOBAL_MIGRATIONS = [global001];
 export const WORLD_SCHEMA_VERSION = WORLD_MIGRATIONS.at(-1).version;
 
@@ -39,10 +40,10 @@ export function openMigrated(file, migrations, { label, logger, backupDir } = {}
         db.tx(() => {
           db.exec(m.sql);
           if (m.apply) m.apply(db);
+          db.exec(`PRAGMA user_version = ${m.version}`);
           if (m.rebuild) { const bad = db.all('PRAGMA foreign_key_check'); if (bad.length) throw new Error(`migration ${m.version} would break ${bad.length} link(s)`); }
         });
       } finally { if (m.rebuild) db.exec('PRAGMA foreign_keys = ON'); }
-      db.exec(`PRAGMA user_version = ${m.version}`);
       logger?.info('migration applied', { label, version: m.version });
     }
   }

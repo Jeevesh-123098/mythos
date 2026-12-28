@@ -10,7 +10,7 @@
 - **Relationships and graph**, **family trees**, **dynasties and succession**, **species with subspecies** (hybrid characters supported)
 - **Calendars, events and timelines**, **maps** with pins
 - **Stories** — stories, novels and scripts written in the same editor, linked to your entries; export to **Markdown, Word (.docx) and PDF**
-- **Story planning board** — arrange chapters and scenes, track character viewpoints and plot threads, and compare manuscript order with a story timeline
+- **Story planning board** — arrange novel chapters, volumes or script scenes, track character viewpoints and plot threads, and compare manuscript order with a story timeline
 - **AI writing assistant and AI Chat** (optional) — any OpenAI-compatible API, editable system prompt and personality, you control exactly what context is sent
 - **Eight themes**, eight accent colours and separate writing / heading / interface fonts (bundled, works offline)
 - **Import** from Markdown, Word, HTML, CSV, JSON or an Obsidian vault — as entries or as a story
@@ -37,9 +37,13 @@ On Windows you can also install Node.js, then just double-click `start.bat`. Myt
 | `MYTHOS_NO_OPEN=1` | don't open a window automatically |
 
 ## Planning a story
-Open a story and choose **Planning board** above the chapter outline. Use **Plan** on a card to set its status, point of view, location, date, plot threads, objective, conflict and outcome. Separate threads with commas. **Write** opens the corresponding manuscript section.
+Short stories open directly as one document. Novels use chapters alone or volumes containing chapters. Scripts use acts and scenes. Choose the structure when creating or importing a manuscript, or use **Details** to change it.
 
-Drag a chapter to move it with its scenes. Drop a scene on a chapter to move it there, or use the arrows to reorder siblings. Clear filters before rearranging cards. The **Timeline** sorts by optional story day, with negative numbers for flashbacks and undated cards last. The date label can use any calendar. Sorting the timeline leaves manuscript order unchanged.
+In novels and scripts, choose **Planning board** above the outline. Use **Plan** on a card to set status, viewpoint, location, date, plot threads, objective, conflict and outcome. Separate threads with commas. **Write** opens that section.
+
+Drag a volume or act to move its children with it. Drop a chapter onto a volume or a scene onto an act to move it there. Clear filters before rearranging cards. The **Timeline** sorts by optional story day, with negative numbers for flashbacks and undated cards last. The date label can use any calendar. Timeline order leaves manuscript order unchanged.
+
+On first opening an older world, Mythos backs up its database in the world's Backups folder. It merges multi-section short stories in reading order, preserving section titles as headings. Old section snapshots appear in History with a “Before merge” label. Restoring one replaces the whole document with that section. Nested novels keep their existing titles and text as volumes and chapters.
 
 ## MCP integration
 Connect an AI client to browse and edit lore, relationships and manuscripts. See the [MCP setup guide](MCP.md) for single-world access and the optional sample world.

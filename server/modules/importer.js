@@ -1,3 +1,4 @@
+import { singleDocument } from '../domain/manuscript.js';
 import { newId, nowIso } from '../core/ids.js';
 import { badRequest, requireString } from '../core/errors.js';
 import { parseSource, SUPPORTED } from '../infrastructure/importers.js';
@@ -67,12 +68,15 @@ export function register(router) {
       let parentId = null, chapters = 0, scenes = 0;
       db.tx(() => {
         db.run('INSERT INTO Stories (StoryId, Title, StoryType, Synopsis, Author, WordGoal, CreatedAt, UpdatedAt) VALUES (?,?,?,?,?,?,?,?)', sid, requireString(st.title, 'Story title', { max: 300 }), type, st.synopsis || '', st.author || '', null, now, now);
-        items.forEach((it) => {
+        const volumes = type === 'novel' && (st.volumes ?? items.some(it => it.scene));
+        if (volumes) db.run('UPDATE Stories SET UseVolumes=1 WHERE StoryId=?', sid);
+        const sections = type === 'story' ? [{ title: st.title, markdown: singleDocument(items) }] : items;
+        sections.forEach((it) => {
           const scene = it.scene === true;
-          if (scene && !parentId) throw badRequest('A scene needs a preceding chapter or act');
+          if (scene && !parentId) throw badRequest('A nested section needs a preceding volume or act');
           if (scene) scenes++;
           else chapters++;
-          const fallback = scene ? `Scene ${scenes}` : `${type === 'script' ? 'Act' : 'Chapter'} ${chapters}`;
+          const fallback = scene ? `${volumes ? 'Chapter' : 'Scene'} ${scenes}` : `${volumes ? 'Volume' : type === 'script' ? 'Act' : 'Chapter'} ${chapters}`;
           const cid = addChapter(db, sid, scene ? parentId : null, String(it.title || '').trim().slice(0, 300) || fallback);
           if (!scene) parentId = cid;
           const r = relink(String(it.markdown || ''), existing); unresolvedTotal.n += r.unresolved;

@@ -1,3 +1,4 @@
+import { structure } from '../../lib/storyKinds.js';
 import { h, clear } from '../../lib/dom.js';
 import { formDialog, toast } from '../../lib/dialogs.js';
 import { chronology, moveCard, threads } from '../../lib/storyPlan.js';
@@ -8,7 +9,7 @@ const button = (text, onclick, extra = {}) => h('button', { class: 'btn', onclic
 const label = (text, value) => value ? h('div', { class: 'plan-detail' }, h('strong', {}, text + ' '), value) : null;
 
 export function storyBoard({ root, app, story, rows, statuses, reload, write }) {
-  const top = story.type === 'script' ? 'Act' : 'Chapter';
+  const { top, child } = structure(story);
   const base = '/stories/' + story.id + '/chapters';
   const body = h('div', { class: 'plan-body' });
   const header = h('header', { class: 'plan-head' });
@@ -27,7 +28,7 @@ export function storyBoard({ root, app, story, rows, statuses, reload, write }) 
     finally { root.inert = false; busy = false; }
   }
   async function add(parentId = null) {
-    const kind = parentId ? 'Scene' : top;
+    const kind = parentId ? child : top;
     const v = await formDialog({ title: 'New ' + kind.toLowerCase(), fields: [
       { name: 'title', label: 'Title', required: true, value: kind + ' ' + (rows.filter(c => c.parentId === parentId).length + 1) },
     ], submitLabel: 'Add to manuscript' });
@@ -41,7 +42,7 @@ export function storyBoard({ root, app, story, rows, statuses, reload, write }) 
   }
   async function edit(c) {
     const field = (name, title, type = 'text', hint) => ({ name, label: title, type, hint, value: c.plan[name] ?? '', rows: 2 });
-    const result = await formDialog({ title: 'Plan ' + (c.parentId ? 'scene' : top.toLowerCase()), wide: true, fields: [
+    const result = await formDialog({ title: 'Plan ' + ((c.parentId ? child : top).toLowerCase()), wide: true, fields: [
       { name: 'title', label: 'Title', required: true, value: c.title },
       { name: 'status', label: 'Writing status', type: 'select', value: c.status, options: Object.entries(statuses).map(([value, s]) => ({ value, label: s.label })) },
       field('pov', 'Point of view'), field('location', 'Location'), field('date', 'In-world date'),
@@ -81,7 +82,7 @@ export function storyBoard({ root, app, story, rows, statuses, reload, write }) 
         delete node.dataset.drop;
       },
     },
-    h('div', { class: 'plan-kicker' }, (c.parentId ? 'Scene' : top) + ' ' + (i + 1), h('span', {}, s.dot + ' ' + s.label)),
+    h('div', { class: 'plan-kicker' }, (c.parentId ? child : top) + ' ' + (i + 1), h('span', {}, s.dot + ' ' + s.label)),
     h('h3', {}, c.title),
     h('div', { class: 'muted' }, [p.pov, p.location, p.date, p.day != null ? 'Day ' + p.day : ''].filter(Boolean).join(' · ')),
     tags.length ? h('div', { class: 'row wrap' }, tags.map(t => h('span', { class: 'plan-tag', style: { borderColor: colour(t) } }, t))) : null,
@@ -114,7 +115,7 @@ export function storyBoard({ root, app, story, rows, statuses, reload, write }) 
       filter('All threads', thread, arcs.map(a => [a, a]), v => { thread = v; }),
       filter('All statuses', status, Object.entries(statuses).map(([k, v]) => [k, v.label]), v => { status = v; }),
       h('span', { class: 'muted' }, timeline ? 'Ordered by story day. Undated cards appear last.' :
-        thread || status ? 'Clear filters to reorder cards.' : 'Drag a scene onto a chapter to move it. Drop above or below another card to reorder.')));
+        thread || status ? 'Clear filters to reorder cards.' : child ? `Drag a ${child.toLowerCase()} onto a ${top.toLowerCase()} to move it.` : 'Drag chapters to reorder them.')));
     const scroll = body.scrollTop;
     clear(body);
     if (!visible.length) body.append(h('p', { class: 'muted' }, rows.length ? 'No cards match these filters.' : 'Add your first ' + top.toLowerCase() + ' to start planning.'));
@@ -131,7 +132,7 @@ export function storyBoard({ root, app, story, rows, statuses, reload, write }) 
       if (!children.length && !match(parent)) continue;
       body.append(h('section', { class: 'plan-group' },
         match(parent) ? card(parent) : h('h3', {}, parent.title), children.map(card),
-        button('＋ Scene', () => add(parent.id), { class: 'btn plan-add', 'aria-label': 'Add scene to ' + parent.title })));
+        child && button('＋ ' + child, () => add(parent.id), { class: 'btn plan-add', 'aria-label': 'Add ' + child.toLowerCase() + ' to ' + parent.title })));
     }
     body.scrollTop = scroll;
   }

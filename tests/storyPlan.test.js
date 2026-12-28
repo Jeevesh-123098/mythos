@@ -26,7 +26,7 @@ test('planning saves metadata separately from prose and rejects invalid changes'
   const t = await startTestServer();
   try {
     const w = '/api/worlds/' + (await t.post('/api/worlds', { name: 'Rill' })).data.id;
-    const { storyId } = (await t.post(w + '/import/commit', { mode: 'story', story: { title: 'Coat' },
+    const { storyId } = (await t.post(w + '/import/commit', { mode: 'story', story: { title: 'Coat', type: 'script' },
       items: [{ title: 'I', markdown: 'Intro' }, { title: 'Kitchen', scene: true, markdown: 'Pear' }] })).data;
     const story = w + '/stories/' + storyId;
     const [top, scene] = (await t.get(story)).data.chapters.sort((a, b) => Number(!!a.parentId) - Number(!!b.parentId));

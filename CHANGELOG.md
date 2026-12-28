@@ -2,6 +2,11 @@
 
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
+## [1.7.1]
+### Changed
+- Short stories now open and export as one document. Novels support chapters or volumes with chapters. Only scripts use acts and scenes. The editor, planning board, import and MCP tools follow these choices.
+- Schema 7 merges existing short story sections under headings in reading order after a database backup. Nested novels retain their text and hierarchy as volumes and chapters.
+
 ## [1.7.0]
 ### Added
 - **Story planning board**. Open a story and choose **Planning board** above the outline. Arrange chapters, acts and scenes on the corkboard, track POV, location, objectives, conflicts and outcomes, and filter by writing status or colour-coded plot thread.

@@ -39,9 +39,9 @@ Replace UUID with the actual world ID. The server disables world creation when s
 
 - “Find every mention of Nell and show me who she knows.”
 - “Create three linked locations using [[Title]] links, then check for unresolved names.”
-- “Draft a short story with two chapters and three scenes. Read it back and check the outline.”
+- “Draft a novel with two volumes and three chapters. Read it back and check the outline.”
 
-Use list_entries, search and get_entry for lore. Use relationship_types before create_relationship. Use list_stories, get_story and get_chapter for manuscripts. create_entries and create_story resolve links by title. add_chapter accepts a parentId for scenes. save_entry and save_chapter replace the full Markdown body using document.version as baseVersion. On conflict, read again and reconcile changes before retrying.
+Use list_entries, search and get_entry for lore. Use relationship_types before create_relationship. Use list_stories, get_story and get_chapter for manuscripts. create_entries and create_story resolve links by title. A short story has one document. For a novel, omit volumes for flat chapters or set volumes=true and nested=true on chapters beneath each volume. For scripts use scene=true beneath each act. add_chapter accepts a parentId for chapters inside volumes or scenes inside acts. save_entry and save_chapter replace the full Markdown body using document.version as baseVersion. On conflict, read again and reconcile changes before retrying.
 
 ## Privacy and editing
 

@@ -27,14 +27,14 @@ test('story preview moves whole chapters, reassigns scenes and splits without lo
   assert.equal(items[3].scene, true);
 });
 
-test('story import retains opening prose and saves scenes under their chapters', async () => {
+test('story import retains opening prose and saves scenes under their acts', async () => {
   const t = await startTestServer();
   try {
     const W = '/api/worlds/' + (await t.post('/api/worlds', { name: 'Outline' })).data.id;
     const text = '# A\nOpening\n## One\nStart\n## Two\nMiddle\n# B\n## Three\nEnd';
     const { items } = (await upload(t, W, 'book.md', Buffer.from(text), { split: 'h1h2' })).data;
     assert.deepEqual(items.map(i => i.markdown), ['Opening', 'Start', 'Middle', '', 'End']);
-    const commit = items => t.post(W + '/import/commit', { mode: 'story', story: { title: 'Book' }, items });
+    const commit = items => t.post(W + '/import/commit', { mode: 'story', story: { title: 'Book', type: 'script' }, items });
     assert.equal((await commit(items.slice(1))).status, 400);
     const { storyId, chapters, scenes } = (await commit(items)).data;
     assert.deepEqual([chapters, scenes], [2, 3]);

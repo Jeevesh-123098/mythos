@@ -13,6 +13,7 @@ export const name = 'export';
 export function storyParts(db, sid, chapterIds) {
   const all = db.all('SELECT * FROM StoryChapters WHERE StoryId = ? ORDER BY SortOrder, CreatedAt', sid);
   const want = Array.isArray(chapterIds) && chapterIds.length ? new Set(chapterIds) : null;
+  if (all.length === 1 && (!want || want.has(all[0].ChapterId)) && requireStory(db, sid).StoryType === 'story') return [{ md: all[0].MarkdownCache }];
   const parts = [];
   for (const top of all.filter((c) => !c.ParentChapterId)) {
     const scenes = all.filter((c) => c.ParentChapterId === top.ChapterId);
@@ -34,14 +35,14 @@ export function storyMarkdown(story, parts, { titlePage = true, synopsis = false
   const out = [];
   if (titlePage) { out.push(`# ${story.Title}`); if (story.Author) out.push(`*by ${story.Author}*`); }
   if (synopsis && story.Synopsis) out.push(`> ${story.Synopsis}`);
-  for (const p of parts) { out.push(`${'#'.repeat(p.heading.level + 1)} ${p.heading.text}`); if (p.md?.trim()) out.push(stripInternalLinks(p.md).trim()); }
+  for (const p of parts) { if (p.heading) out.push(`${'#'.repeat(p.heading.level + 1)} ${p.heading.text}`); if (p.md?.trim()) out.push(stripInternalLinks(p.md).trim()); }
   return `${out.join('\n\n')}\n`;
 }
 
 export function storyHtml(world, story, parts, { titlePage = true, synopsis = false, withPrintButton = false } = {}) {
   const script = story.StoryType === 'script';
   const assetUrl = (id) => { const r = world.db.get('SELECT RelativePath, MimeType FROM Assets WHERE AssetId = ?', id); if (!r || !/^image\/(png|jpe?g|gif|webp)$/.test(r.MimeType)) return null; return withPrintButton ? `/api/worlds/${world.id}/assets/${id}/file` : `data:${r.MimeType};base64,${(readAssetFile(world, id) || Buffer.alloc(0)).toString('base64')}`; };
-  const body = parts.map((p) => `<section class="${p.heading.level === 1 ? 'chapter' : 'scene'}"><h${p.heading.level === 1 ? 1 : 2}>${esc(p.heading.text)}</h${p.heading.level === 1 ? 1 : 2}>\n${mdToHtml(p.md || '', { assetUrl, shift: 1, hrAsBreak: true })}</section>`).join('\n');
+  const body = parts.map((p) => !p.heading ? mdToHtml(p.md, { assetUrl, shift: 0, hrAsBreak: true }) : `<section class="${p.heading.level === 1 ? 'chapter' : 'scene'}"><h${p.heading.level === 1 ? 1 : 2}>${esc(p.heading.text)}</h${p.heading.level === 1 ? 1 : 2}>\n${mdToHtml(p.md || '', { assetUrl, shift: 1, hrAsBreak: true })}</section>`).join('\n');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(story.Title)}</title><style>
 @page { size: A4; margin: 22mm 20mm; }
 body { font-family: ${script ? "'Courier New', monospace" : "Georgia, 'Times New Roman', serif"}; font-size: ${script ? '12pt' : '11.5pt'}; line-height: ${script ? 1.25 : 1.55}; color: #111; max-width: 42em; margin: 0 auto; padding: 1em; }

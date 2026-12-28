@@ -1,3 +1,5 @@
+import { storyBoard } from './parts/storyBoard.js';
+import { moveCard } from '../lib/storyPlan.js';
 import { h, clear, debounce, fmtDateTime } from '../lib/dom.js';
 import { registerView } from '../registry.js';
 import { createDocEditor } from '../lib/docEditor.js';
@@ -83,6 +85,7 @@ registerView({
       const total = chapters.reduce((n, c) => n + c.wordCount, 0);
       clear(outline).append(panelToggle(outline, 'story-outline', 'left'),
         h('div', { class: 'story-outline-head' },
+          h('button', { class: 'btn', onclick: openBoard }, 'Planning board'),
           h('strong', { title: 'Story details', style: { cursor: 'pointer' }, onclick: editDetails }, `${TYPE_ICON[story.type]} ${story.title}`),
           h('div', { class: 'muted' }, `${fmt(total)} words${story.wordGoal ? ` of ${fmt(story.wordGoal)}` : ''}`),
           story.wordGoal && h('div', { class: 'progress' }, h('div', { style: { width: `${Math.min(100, (total / story.wordGoal) * 100)}%` } }))),
@@ -108,7 +111,7 @@ registerView({
         '-',
         i > 0 && { icon: '↑', label: 'Move up', onClick: () => swap(c, list[i - 1]) },
         i < list.length - 1 && { icon: '↓', label: 'Move down', onClick: () => swap(c, list[i + 1]) },
-        !c.parentId && !kids(c.id).length && tops().length > 1 && { icon: '⇥', label: `Make this a ${subWord.toLowerCase()} of the previous ${topWord.toLowerCase()}`, onClick: () => indent(c) },
+        !c.parentId && !kids(c.id).length && i > 0 && { icon: '⇥', label: `Make this a ${subWord.toLowerCase()} of the previous ${topWord.toLowerCase()}`, onClick: () => indent(c) },
         c.parentId && { icon: '⇤', label: `Promote to ${topWord.toLowerCase()}`, onClick: () => outdent(c) },
         '-', { icon: '🗑', label: 'Delete…', danger: true, onClick: () => removeChapter(c) },
       ].filter(Boolean));
@@ -123,23 +126,10 @@ registerView({
       return applyOrder(next);
     }
     function moveBefore(dragId, target) {
-      if (!dragId || dragId === target.id) return;
-      const d = chapters.find((c) => c.id === dragId); if (!d) return;
-      if (!d.parentId && target.parentId) return toast('Drop an act or chapter before another act or chapter.', 'error');
-      if (!d.parentId && kids(d.id).length && !target.parentId) { /* move with children */ }
-      const next = []; const topList = tops().filter((t) => t.id !== d.id);
-      const place = (t) => { next.push({ id: t.id, parentId: null }); kids(t.id).filter((k) => k.id !== d.id).forEach((k) => { if (k.id === target.id) next.push({ id: d.id, parentId: t.id }); next.push({ id: k.id, parentId: t.id }); }); };
-      for (const t of topList) {
-        if (!d.parentId && t.id === target.id) { next.push({ id: d.id, parentId: null }); kids(d.id).forEach((k) => next.push({ id: k.id, parentId: d.id })); }
-        if (d.parentId && t.id === target.id && !target.parentId) { next.push({ id: t.id, parentId: null }); next.push({ id: d.id, parentId: t.id }); kids(t.id).filter((k) => k.id !== d.id).forEach((k) => next.push({ id: k.id, parentId: t.id })); continue; }
-        place(t);
-      }
-      if (d.parentId && !topList.find((t) => t.id === d.parentId)) return;
-      if (!d.parentId) { /* ensure dragged act's scenes kept */ }
-      applyOrder(dedupe(next));
+      const order = moveCard(flat(), dragId, target.id);
+      if (order) applyOrder(order).catch(e => toast(e.message, 'error'));
     }
-    const dedupe = (list) => { const seen = new Set(); return list.filter((x) => (seen.has(x.id) ? false : seen.add(x.id))); };
-    function indent(c) { const t = tops(), i = t.findIndex((x) => x.id === c.id); const parent = t[i - 1]; const next = []; for (const x of t) { if (x.id === c.id) continue; next.push({ id: x.id, parentId: null }); kids(x.id).forEach((k) => next.push({ id: k.id, parentId: x.id })); if (x.id === parent.id) next.push({ id: c.id, parentId: parent.id }); } applyOrder(next); }
+    function indent(c) { const t = tops(), i = t.findIndex((x) => x.id === c.id); const parent = t[i - 1]; const next = []; for (const x of t) { if (x.id === c.id) continue; next.push({ id: x.id, parentId: null }); kids(x.id).forEach((k) => next.push({ id: k.id, parentId: x.id })); if (x.id === parent?.id) next.push({ id: c.id, parentId: parent.id }); } applyOrder(next); }
     function outdent(c) { const next = []; for (const x of tops()) { next.push({ id: x.id, parentId: null }); kids(x.id).filter((k) => k.id !== c.id).forEach((k) => next.push({ id: k.id, parentId: x.id })); if (x.id === c.parentId) next.push({ id: c.id, parentId: null }); } applyOrder(next); }
     async function removeChapter(c) {
       const n = kids(c.id).length;
@@ -166,6 +156,38 @@ registerView({
       await app.api.patch(`/stories/${sid}`, { ...v, wordGoal: v.wordGoal || null });
       const typeChanged = v.type !== story.type; await reloadStory(); app.setTabTitle(tab, story.title);
       if (typeChanged) toast('Reopen the story to see the script tools.', 'info');
+    }
+
+    async function openBoard() {
+      if (S.switching || S.board) return;
+      S.switching = true;
+      const previous = S.cid;
+      try {
+        await S.doc?.flush();
+        if (S.doc?.isDirty() || S.doc?.status() === 'failed') throw Error('Save this chapter before planning.');
+        await reloadStory();
+        if (S.destroyed || S.cid !== previous || S.doc?.isDirty()) return;
+        refreshSoon.cancel();
+        await closeChapter(true);
+        const root = h('section', { class: 'story-plan', 'aria-label': 'Story planning board' });
+        S.board = root;
+        el.classList.add('planning');
+        el.append(root);
+        storyBoard({
+          root, app, story, rows: flat(), statuses: STATUS,
+          reload: async () => { await reloadStory(); return flat(); },
+          write: async (id) => {
+            const target = id || flat().find(c => c.id === previous)?.id || flat()[0]?.id;
+            try {
+              if (target) await openChapter(target);
+              root.remove();
+              S.board = null;
+              el.classList.remove('planning');
+            } catch (e) { S.cid = null; toast(e.message, 'error'); }
+          },
+        });
+      } catch (e) { toast(e.message, 'error'); }
+      finally { S.switching = false; }
     }
 
     /* ----- chapter editor ----- */

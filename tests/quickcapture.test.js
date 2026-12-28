@@ -53,7 +53,7 @@ test('quick capture: notes are typeless, live in the Inbox, and convert to stand
 
 test('quick capture: existing worlds get the note type through migration', async () => {
   const { WORLD_MIGRATIONS } = await import('../server/infrastructure/migrate.js');
-  assert.equal(WORLD_MIGRATIONS.at(-1).version, 5);
+  assert.ok(WORLD_MIGRATIONS.some(m => m.version === 5));
 });
 
 test('quick capture: a v4 world gains the note type when opened', async () => {

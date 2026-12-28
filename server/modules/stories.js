@@ -15,7 +15,23 @@ function requireStory(db, id) { const s = db.get('SELECT * FROM Stories WHERE St
 function requireChapter(db, id) { const c = db.get('SELECT * FROM StoryChapters WHERE ChapterId = ?', id); if (!c) throw notFound('Chapter'); return c; }
 
 const storyOut = (s, extra = {}) => ({ id: s.StoryId, title: s.Title, type: s.StoryType, synopsis: s.Synopsis, author: s.Author, wordGoal: s.WordGoal, coverAssetId: s.CoverAssetId, createdAt: s.CreatedAt, updatedAt: s.UpdatedAt, ...extra });
-const chapterOut = (c) => ({ id: c.ChapterId, storyId: c.StoryId, parentId: c.ParentChapterId, title: c.Title, order: c.SortOrder, status: c.Status, notes: c.Notes, wordCount: c.WordCount, updatedAt: c.UpdatedAt });
+const chapterOut = (c) => ({ id: c.ChapterId, storyId: c.StoryId, parentId: c.ParentChapterId, title: c.Title, order: c.SortOrder, status: c.Status, notes: c.Notes, plan: JSON.parse(c.PlanJson), wordCount: c.WordCount, updatedAt: c.UpdatedAt });
+
+function parsePlan(input) {
+  if (!input || Array.isArray(input) || typeof input !== 'object') throw badRequest('Invalid plan');
+  const plan = {};
+  for (const key of ['pov', 'location', 'date', 'threads', 'objective', 'conflict', 'outcome']) {
+    if (key in input) {
+      const value = requireString(input[key], key, { max: 3000, allowEmpty: true });
+      if (value) plan[key] = value;
+    }
+  }
+  if (input.day != null) {
+    if (!Number.isSafeInteger(input.day)) throw badRequest('Story day must be a whole number');
+    plan.day = input.day;
+  }
+  return JSON.stringify(plan);
+}
 
 function totals(db, sid) { return db.get('SELECT COUNT(*) AS chapters, COALESCE(SUM(WordCount),0) AS words FROM StoryChapters WHERE StoryId = ?', sid); }
 
@@ -118,7 +134,9 @@ export function register(router) {
     const db = ctx.db, s = requireStory(db, ctx.params.sid), list = ctx.body.order;
     if (!Array.isArray(list)) throw badRequest('order must be a list');
     const known = new Map(db.all('SELECT ChapterId, ParentChapterId FROM StoryChapters WHERE StoryId = ?', s.StoryId).map((c) => [c.ChapterId, c]));
+    if (list.some(x => !x?.id)) throw badRequest('Invalid chapter order');
     const parents = new Map(list.map((x) => [x.id, x.parentId || null]));
+    if (parents.size !== list.length || parents.size !== known.size) throw badRequest('Include every chapter and scene exactly once');
     for (const x of list) {
       if (!known.has(x.id)) throw notFound('Chapter');
       if (x.parentId && (!known.has(x.parentId) || parents.get(x.parentId))) throw badRequest('Scenes can only be placed under a top-level act or chapter');
@@ -138,6 +156,7 @@ export function register(router) {
     if ('title' in b) { sets.push('Title=?'); p.push(requireString(b.title, 'Title', { max: 300 })); }
     if ('status' in b) { if (!STATUSES.includes(b.status)) throw badRequest('Invalid status'); sets.push('Status=?'); p.push(b.status); }
     if ('notes' in b) { sets.push('Notes=?'); p.push(String(b.notes ?? '')); }
+    if ('plan' in b) { sets.push('PlanJson=?'); p.push(parsePlan(b.plan)); }
     if (sets.length) db.run(`UPDATE StoryChapters SET ${sets.join(',')}, UpdatedAt=? WHERE ChapterId=?`, ...p, nowIso(), c.ChapterId);
     return { chapter: chapterOut(requireChapter(db, c.ChapterId)) };
   });

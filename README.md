@@ -10,6 +10,7 @@
 - **Relationships and graph**, **family trees**, **dynasties and succession**, **species with subspecies** (hybrid characters supported)
 - **Calendars, events and timelines**, **maps** with pins
 - **Stories** — stories, novels and scripts written in the same editor, linked to your entries; export to **Markdown, Word (.docx) and PDF**
+- **Story planning board** — arrange chapters and scenes, track character viewpoints and plot threads, and compare manuscript order with a story timeline
 - **AI writing assistant and AI Chat** (optional) — any OpenAI-compatible API, editable system prompt and personality, you control exactly what context is sent
 - **Eight themes**, eight accent colours and separate writing / heading / interface fonts (bundled, works offline)
 - **Import** from Markdown, Word, HTML, CSV, JSON or an Obsidian vault — as entries or as a story
@@ -34,6 +35,11 @@ On Windows you can also install Node.js, then just double-click `start.bat`. Myt
 | `MYTHOS_DATA` | where worlds are stored |
 | `MYTHOS_PORT` | port (default 4747) |
 | `MYTHOS_NO_OPEN=1` | don't open a window automatically |
+
+## Planning a story
+Open a story and choose **Planning board** above the chapter outline. Use **Plan** on a card to set its status, point of view, location, date, plot threads, objective, conflict and outcome. Separate threads with commas. **Write** opens the corresponding manuscript section.
+
+Drag a chapter to move it with its scenes. Drop a scene on a chapter to move it there, or use the arrows to reorder siblings. Clear filters before rearranging cards. The **Timeline** sorts by optional story day, with negative numbers for flashbacks and undated cards last. The date label can use any calendar. Sorting the timeline leaves manuscript order unchanged.
 
 ## MCP integration
 Connect an AI client to browse and edit lore, relationships and manuscripts. See the [MCP setup guide](MCP.md) for single-world access and the optional sample world.

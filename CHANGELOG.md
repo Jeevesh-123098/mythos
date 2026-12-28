@@ -2,9 +2,15 @@
 
 All notable changes to Mythos. Format based on [Keep a Changelog](https://keepachangelog.com/); versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [1.7.0]
+### Added
+- **Story planning board**. Open a story and choose **Planning board** above the outline. Arrange chapters, acts and scenes on the corkboard, track POV, location, objectives, conflicts and outcomes, and filter by writing status or colour-coded plot thread.
+- **Story timeline**. Give each card a fictional date and an optional numbered story day. Timeline order leaves manuscript order intact. Existing worlds are backed up before upgrading to schema 6.
 - Local MCP server for lore, relationships and stories, with optional single-world access and a sample world, The Borrowed Rooms.
 - Story import can turn two heading levels into chapters or acts and their scenes. Review the outline, change levels, reorder sections or split text at the cursor before creating the story.
+
+### Fixed
+- Dragging chapters in the outline keeps their scenes together. Incomplete orders and duplicate sections are rejected.
 
 ## [1.6.0]
 ### Added
